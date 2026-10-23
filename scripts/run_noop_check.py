@@ -29,6 +29,7 @@ MANIFESTS = [
 ]
 DEVICE_XML_GLOBS = [
     "noop-consumer/build/outputs/androidTest-results/connected/release/*.xml",
+    "reports/device/api-*/noop-consumer/**/*.xml",
 ]
 
 
@@ -51,7 +52,7 @@ def main(argv=None) -> int:
         return 1
 
     # 2) The release consumer device suite must exist and be green.
-    xmls = [Path(p) for g in DEVICE_XML_GLOBS for p in glob.glob(str(root / g))]
+    xmls = [Path(p) for g in DEVICE_XML_GLOBS for p in glob.glob(str(root / g), recursive=True)]
     if not xmls:
         print("FAIL: noop-consumer release JUnit report missing; run "
               "':noop-consumer:connectedReleaseAndroidTest' first", file=sys.stderr)

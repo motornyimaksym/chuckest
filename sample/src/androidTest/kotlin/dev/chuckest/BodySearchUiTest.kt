@@ -365,12 +365,12 @@ class BodySearchUiTest {
     }
 
     private fun resetStorage() {
-        val dbFile = context.getDatabasePath(DB_NAME)
+        val dbFile = File(context.noBackupFilesDir, "chuckest/$DB_NAME")
         dbFile.delete()
         File(dbFile.parentFile, "$DB_NAME-journal").delete()
         File(dbFile.parentFile, "$DB_NAME-wal").delete()
         File(dbFile.parentFile, "$DB_NAME-shm").delete()
-        File(context.filesDir, PAYLOAD_DIR).listFiles()?.forEach { it.delete() }
+        File(context.noBackupFilesDir, "chuckest/$PAYLOAD_DIR").listFiles()?.forEach { it.delete() }
     }
 
     // ------------------------------------------------------------------
@@ -497,7 +497,7 @@ class BodySearchUiTest {
     }
 
     private fun rowCount(where: String, vararg args: String): Int {
-        val db = context.openOrCreateDatabase(DB_NAME, Context.MODE_PRIVATE, null)
+        val db = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(File(context.noBackupFilesDir, "chuckest/$DB_NAME").apply { parentFile!!.mkdirs() }, null)
         try {
             db.rawQuery("SELECT COUNT(*) FROM transactions WHERE $where", args).use {
                 return if (it.moveToFirst()) it.getInt(0) else 0
@@ -510,7 +510,7 @@ class BodySearchUiTest {
     }
 
     private fun rowIdFor(path: String): Long {
-        val db = context.openOrCreateDatabase(DB_NAME, Context.MODE_PRIVATE, null)
+        val db = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(File(context.noBackupFilesDir, "chuckest/$DB_NAME").apply { parentFile!!.mkdirs() }, null)
         try {
             val id: Long? = db.rawQuery(
                 "SELECT id FROM transactions WHERE path = ? ORDER BY id LIMIT 1",

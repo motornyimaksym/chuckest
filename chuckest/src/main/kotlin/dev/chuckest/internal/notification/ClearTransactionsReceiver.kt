@@ -26,6 +26,10 @@ internal class ClearTransactionsReceiver : BroadcastReceiver() {
                     store.close()
                 }
                 NotificationController.cancelAllLive()
+            } catch (_: Exception) {
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    android.widget.Toast.makeText(context, dev.chuckest.R.string.chuckest_list_error, android.widget.Toast.LENGTH_SHORT).show()
+                }
             } finally {
                 pendingResult.finish()
             }

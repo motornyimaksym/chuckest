@@ -1,0 +1,38 @@
+CREATE TABLE transactions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                requestDate INTEGER,
+                responseDate INTEGER,
+                tookMs INTEGER,
+                protocol TEXT,
+                method TEXT,
+                url TEXT,
+                hostIp TEXT,
+                host TEXT,
+                path TEXT,
+                scheme TEXT,
+                responseTlsVersion TEXT,
+                responseCipherSuite TEXT,
+                requestPayloadSize INTEGER,
+                requestContentType TEXT,
+                requestHeaders TEXT,
+                requestHeadersSize INTEGER,
+                requestBody TEXT,
+                isRequestBodyEncoded INTEGER NOT NULL DEFAULT 0,
+                requestRawPath TEXT,
+                responseCode INTEGER,
+                responseMessage TEXT,
+                error TEXT,
+                responsePayloadSize INTEGER,
+                responseContentType TEXT,
+                responseHeaders TEXT,
+                responseHeadersSize INTEGER,
+                responseBody TEXT,
+                isResponseBodyEncoded INTEGER NOT NULL DEFAULT 0,
+                responseRawPath TEXT,
+                responseImage BLOB,
+                graphQlDetected INTEGER NOT NULL DEFAULT 0,
+                graphQlOperationName TEXT
+            );
+CREATE INDEX idx_transactions_requestDate ON transactions (requestDate DESC, id DESC);
+CREATE INDEX idx_transactions_responseCode ON transactions (responseCode);
+CREATE INDEX idx_transactions_path ON transactions (path);

@@ -33,8 +33,8 @@ class StorageIntegrationTest {
     private fun initStore() {
         val app = ApplicationProvider.getApplicationContext<Context>()
         if (this::store.isInitialized) store.close()
-        File(app.filesDir, InspectorDatabase.PAYLOAD_DIR_NAME).deleteRecursively()
-        app.deleteDatabase(InspectorDatabase.DATABASE_NAME)
+        dev.chuckest.internal.storage.StoragePaths.payloads(app).deleteRecursively()
+        SQLiteDatabase.deleteDatabase(dev.chuckest.internal.storage.StoragePaths.database(app))
         store = TransactionStore(app)
     }
 
@@ -89,7 +89,7 @@ class StorageIntegrationTest {
         )
 
     private fun appFilesDir(): File =
-        File(ApplicationProvider.getApplicationContext<Context>().filesDir, InspectorDatabase.PAYLOAD_DIR_NAME)
+        dev.chuckest.internal.storage.StoragePaths.payloads(ApplicationProvider.getApplicationContext<Context>())
 
     @Test
     fun fullFieldRoundTripPersistsEveryMetadataColumn() {
@@ -474,9 +474,9 @@ class StorageIntegrationTest {
         store.close()
         val app = ApplicationProvider.getApplicationContext<Context>()
         // Hermetic: wipe any database left by a previous test before the fixture.
-        app.deleteDatabase(InspectorDatabase.DATABASE_NAME)
+        SQLiteDatabase.deleteDatabase(dev.chuckest.internal.storage.StoragePaths.database(app))
         // Legacy fixture: fresh file, old table layout, one stale row, user_version 0.
-        val legacyPath = app.getDatabasePath(InspectorDatabase.DATABASE_NAME)
+        val legacyPath = dev.chuckest.internal.storage.StoragePaths.database(app)
         val legacyDb = SQLiteDatabase.openOrCreateDatabase(legacyPath, null)
         legacyDb.execSQL(
             "CREATE TABLE transactions (id INTEGER PRIMARY KEY, requestDate INTEGER, method TEXT)"
@@ -512,9 +512,9 @@ class StorageIntegrationTest {
         initStore()
         store.close()
         val app = ApplicationProvider.getApplicationContext<Context>()
-        app.deleteDatabase(InspectorDatabase.DATABASE_NAME)
+        SQLiteDatabase.deleteDatabase(dev.chuckest.internal.storage.StoragePaths.database(app))
         // user_version 2 > DATABASE_VERSION 1: downgrade path.
-        val legacyPath = app.getDatabasePath(InspectorDatabase.DATABASE_NAME)
+        val legacyPath = dev.chuckest.internal.storage.StoragePaths.database(app)
         val legacyDb = SQLiteDatabase.openOrCreateDatabase(legacyPath, null)
         legacyDb.execSQL(
             "CREATE TABLE transactions (id INTEGER PRIMARY KEY, requestDate INTEGER, method TEXT)"

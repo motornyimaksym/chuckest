@@ -139,7 +139,7 @@ FEATURE_TESTS: dict[str, list[str]] = {
     "F048": ["dev.chuckest.LocalesTest.upstreamLocalesResolveNonEmpty",
              "dev.chuckest.LocalesTest.localesDifferFromBase",
              "dev.chuckest.LocalesTest.unsupportedLocaleFallsBackToBase"],
-    "F049": ["dev.chuckest.ExportEscapingTest.curlEscapesHeaderValueForDoubleQuoteShellDialect",
+    "F049": ["dev.chuckest.ExportEscapingTest.curlQuotesHeadersAsSingleShellArguments",
              "dev.chuckest.ExportEscapingTest.curlAddsCompressedFlagWhenAcceptEncodingAdvertisesGzipOrBr",
              "dev.chuckest.ExporterGapTest.curlEdgeStates"],
     "F050": ["dev.chuckest.ExportEscapingTest.logSingleContainsSectionsAndRedactedHeaders",
@@ -157,7 +157,7 @@ FEATURE_TESTS: dict[str, list[str]] = {
              "dev.chuckest.ExportIntegrationTest.writeTransactionsEmptySelectionReturnsNull"],
     "F056": ["dev.chuckest.ExportIntegrationTest.providerRejectsForeignAndMissingPaths",
              "dev.chuckest.ExportIntegrationTest.writeTransactionsLogProducesReadableContentUri"],
-    "F057": ["dev.chuckest.ExportEscapingTest.curlEscapesBodyForSingleQuoteAnsiCQuoting",
+    "F057": ["dev.chuckest.ExportEscapingTest.curlQuotesBodyForPosixShell",
              "dev.chuckest.ExportEscapingTest.harJsonEscapesQuotesAndUnicode",
              "dev.chuckest.internal.export.MinimalJsonWriterTest.stringsAreEscapedPerRfc8259"],
     "F058": ["dev.chuckest.NotificationAndShortcutTest.notificationShowsLatestTenDistinctTransactionsWithCount",
@@ -191,7 +191,8 @@ def discover_junit(root: Path) -> list[Path]:
     found: list[Path] = []
     for pattern in patterns:
         found.extend(sorted(Path(p) for p in glob.glob(str(root / pattern))))
-    return found
+    found.extend((root / "reports/device").rglob("*.xml"))
+    return sorted(set(found))
 
 
 def merge_junit(paths: list[Path]) -> tuple[int, set[str], ET.Element]:

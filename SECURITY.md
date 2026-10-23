@@ -10,6 +10,16 @@ Chuckest is a development tool that stores HTTP traffic in the host app's privat
 
 Redaction affects stored and exported headers, not live network traffic. Body previews and decompression are bounded; partial or unsupported content is marked.
 
+Capture databases and raw payloads are stored under `noBackupFilesDir`; host-app
+backup settings cannot include them. Upgrading from legacy storage discards the
+old diagnostic database/payloads so backup-eligible copies do not remain on disk.
+Backups already created outside the app cannot be recalled by this migration.
+
+Retention cleanup runs when capture/storage is active; an inactive app cannot
+promise timed physical deletion. Exports stay in backup-excluded cache with an
+8-MiB file, 32-MiB total, and eight-file budget. Old shared URIs can expire when
+the cache is pruned. Review partial-export markers before relying on an export.
+
 ## Reporting vulnerabilities
 
 Use [GitHub private vulnerability reporting](https://github.com/motornyimaksym/chuckest/security/advisories/new) when available. Do not post credentials or sensitive captures in a public issue. If private reporting is unavailable, open an issue requesting a private contact without disclosing exploit details.

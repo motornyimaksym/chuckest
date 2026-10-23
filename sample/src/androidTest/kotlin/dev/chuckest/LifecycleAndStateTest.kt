@@ -247,7 +247,7 @@ class LifecycleAndStateTest {
     }
 
     private fun sqlFilteredCount(query: String): Int {
-        val db = context.openOrCreateDatabase(DB_NAME, Context.MODE_PRIVATE, null)
+        val db = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(File(context.noBackupFilesDir, "chuckest/$DB_NAME").apply { parentFile!!.mkdirs() }, null)
         try {
             return db.rawQuery(
                 "SELECT COUNT(*) FROM transactions WHERE CAST(responseCode AS TEXT) LIKE '%' " +
@@ -260,7 +260,7 @@ class LifecycleAndStateTest {
     }
 
     private fun rowIdFor(): Long {
-        val db = context.openOrCreateDatabase(DB_NAME, Context.MODE_PRIVATE, null)
+        val db = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(File(context.noBackupFilesDir, "chuckest/$DB_NAME").apply { parentFile!!.mkdirs() }, null)
         try {
             val id = db.rawQuery("SELECT id FROM transactions ORDER BY id LIMIT 1", null).use {
                 if (it.moveToFirst()) it.getLong(0) else null
@@ -285,7 +285,7 @@ class LifecycleAndStateTest {
     private fun awaitRowCount(expected: Int) {
         val deadline = System.currentTimeMillis() + TIMEOUT_MS
         while (System.currentTimeMillis() < deadline) {
-            val db = context.openOrCreateDatabase(DB_NAME, Context.MODE_PRIVATE, null)
+            val db = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(File(context.noBackupFilesDir, "chuckest/$DB_NAME").apply { parentFile!!.mkdirs() }, null)
             try {
                 val c = db.rawQuery("SELECT COUNT(*) FROM transactions", null).use {
                     if (it.moveToFirst()) it.getInt(0) else 0
@@ -301,7 +301,7 @@ class LifecycleAndStateTest {
     }
 
     private fun resetStorage() {
-        val dbFile = context.getDatabasePath(DB_NAME)
+        val dbFile = File(context.noBackupFilesDir, "chuckest/$DB_NAME")
         dbFile.delete()
         File(dbFile.parentFile, "$DB_NAME-journal").delete()
         File(dbFile.parentFile, "$DB_NAME-wal").delete()

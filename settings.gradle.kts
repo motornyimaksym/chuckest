@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "chuckest"
-include(":chuckest", ":chuckest-no-op", ":chuckest-brotli", ":sample", ":baseline", ":noop-consumer")
+include(":benchmark", ":chuckest", ":chuckest-no-op", ":chuckest-brotli", ":sample", ":baseline", ":noop-consumer")

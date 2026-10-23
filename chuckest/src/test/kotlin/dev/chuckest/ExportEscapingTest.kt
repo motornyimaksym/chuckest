@@ -64,32 +64,30 @@ class ExportEscapingTest {
     // ------------------------------------------------------------------
 
     @Test
-    fun curlEscapesHeaderValueForDoubleQuoteShellDialect() {
-        val t = txn(requestHeaders = listOf("X-Weird" to "a\"b\\c\$d`e"))
-        val curl = CurlExporter.toCurl(t)
-        assertTrue(curl.contains("-H \"X-Weird: a\\\"b\\\\c\\\$d\\`e\""))
+    fun curlQuotesHeadersAsSingleShellArguments() {
+        val curl = CurlExporter.toCurl(txn(requestHeaders = listOf("X-Weird" to "a\"b\\c\$d`e")))
+        assertTrue(curl.contains("--header 'X-Weird: a\"b\\c\$d`e'"))
     }
 
     @Test
-    fun curlEscapesBodyForSingleQuoteAnsiCQuoting() {
-        val t = txn(requestBody = "it's \"fine\"\nnext")
-        val curl = CurlExporter.toCurl(t)
-        assertTrue(curl.contains("--data $'it\\'s \"fine\"\\nnext'"))
+    fun curlQuotesBodyForPosixShell() {
+        val curl = CurlExporter.toCurl(txn(requestBody = "it's \"fine\"\nnext"))
+        assertTrue(curl.contains("--data-binary 'it'\"'\"'s \"fine\"\nnext'"))
     }
 
     @Test
     fun curlAddsCompressedFlagWhenAcceptEncodingAdvertisesGzipOrBr() {
-        assertTrue(CurlExporter.toCurl(txn(requestHeaders = listOf("Accept-Encoding" to "gzip"))).contains("--compressed"))
+        assertTrue(CurlExporter.toCurl(txn(requestHeaders = listOf("Accept-Encoding" to "gzip, br"))).contains("--compressed"))
         assertTrue(CurlExporter.toCurl(txn(requestHeaders = listOf("Accept-Encoding" to "br"))).contains("--compressed"))
+        assertFalse(CurlExporter.toCurl(txn(requestHeaders = listOf("Accept-Encoding" to "g"))).contains("--compressed"))
         assertFalse(CurlExporter.toCurl(txn(requestHeaders = emptyList())).contains("--compressed"))
     }
 
     @Test
     fun curlUsesEncodedUrlAndMethod() {
         val curl = CurlExporter.toCurl(txn())
-        assertTrue(curl.startsWith("curl -X POST "))
-        // OkHttp keeps '+' literal in the encoded query (upstream parity).
-        assertTrue(curl.contains("https://example.com/search?q=hello+world&tag=a&tag=b"))
+        assertTrue(curl.startsWith("curl --request 'POST' "))
+        assertTrue(curl.endsWith(" -- 'https://example.com/search?q=hello+world&tag=a&tag=b'"))
     }
 
     // ------------------------------------------------------------------

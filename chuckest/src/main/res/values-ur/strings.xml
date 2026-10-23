@@ -54,4 +54,5 @@
     <string name="chuckest_tab_response">جواب</string>
     <string name="chuckest_url_decoded">ڈی کوڈ شدہ</string>
     <string name="chuckest_url_encoded">انکوڈ شدہ</string>
+    <string name="chuckest_export_partial">جزوی برآمد: کیپچر کی تاریخ برآمد کی حد سے زیادہ ہے</string>
 </resources>

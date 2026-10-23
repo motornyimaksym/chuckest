@@ -15,10 +15,13 @@ android {
     }
 }
 
+val publicationVersion = providers.gradleProperty("consumerVersion").orElse(
+    rootProject.file("../../gradle.properties").readLines().first { it.startsWith("VERSION_NAME=") }.substringAfter('='))
+
 dependencies {
     // FULL profile: the real inspector plus the optional Brotli decoder,
     // resolved exclusively from the local Maven repository.
-    api("io.github.motornyimaksym:chuckest:0.1.0")
-    api("io.github.motornyimaksym:chuckest-brotli:0.1.0")
+    api("io.github.motornyimaksym:chuckest:${publicationVersion.get()}")
+    api("io.github.motornyimaksym:chuckest-brotli:${publicationVersion.get()}")
     testImplementation("junit:junit:4.13.2")
 }

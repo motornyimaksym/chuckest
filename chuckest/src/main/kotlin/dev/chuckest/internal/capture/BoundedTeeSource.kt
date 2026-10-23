@@ -4,8 +4,6 @@ import okio.Buffer
 import okio.ForwardingSource
 import okio.Source
 import okio.Timeout
-import okio.blackholeSink
-import okio.buffer
 import java.io.IOException
 import kotlin.math.min
 
@@ -25,12 +23,14 @@ import kotlin.math.min
 internal class BoundedTeeSource(
     private val upstream: Source,
     private val limit: Long,
+    private val expectedLength: Long = -1L,
 ) : Source {
 
     private val lock = Any()
     private val captured = Buffer()
     private var observed = 0L
     private var finished = false
+    private var partial = false
     private var sideFailed = false
 
     /**
@@ -51,6 +51,8 @@ internal class BoundedTeeSource(
     /** True once finalization has run (idempotent after the first call). */
     fun isFinished(): Boolean = synchronized(lock) { finished }
 
+    val isPartial: Boolean get() = synchronized(lock) { partial }
+
     /**
      * Snapshot of the bounded captured bytes (at most [limit]). Content is
      * stable once [isFinished] is true; reading it multiple times returns the
@@ -69,7 +71,7 @@ internal class BoundedTeeSource(
         } catch (t: IOException) {
             // Error-midstream: finalize once, then propagate the original
             // network exception unchanged to the caller (F012).
-            finish()
+            finish(partial = true)
             throw t
         }
         if (bytesRead == -1L) {
@@ -102,17 +104,18 @@ internal class BoundedTeeSource(
     }
 
     override fun close() {
-        finish()
+        finish(partial = expectedLength < 0 || observedBytes < expectedLength)
         upstream.close()
     }
 
-    private fun finish() {
+    private fun finish(partial: Boolean = false) {
         val shouldCall: Boolean
         synchronized(lock) {
             if (finished) {
                 shouldCall = false
             } else {
                 finished = true
+                this.partial = partial
                 shouldCall = true
             }
         }
@@ -129,37 +132,55 @@ internal class BoundedTeeSource(
     override fun timeout(): Timeout = upstream.timeout()
 }
 
-/**
- * Opt-in drain wrapper (F011, `alwaysReadResponseBody`).
- *
- * When the caller closes the body without reading it fully, the remaining
- * bytes of a FINITE body are drained through the delegate (into a blackhole)
- * on close. An infinite stream is not promised to finish: the drain blocks
- * until the underlying stream ends or is canceled (documented boundary).
- * Drain failures are swallowed so they never affect the caller (F012).
- */
-internal class DepletingSource(delegate: Source) : ForwardingSource(delegate) {
-
+/** Best-effort close-time drain with independent byte and deadline budgets. */
+internal class DepletingSource(
+    delegate: Source,
+    private val byteBudget: Long = DEFAULT_BYTE_BUDGET,
+    private val timeBudgetNanos: Long = DEFAULT_TIME_BUDGET_NANOS,
+) : ForwardingSource(delegate) {
     private var shouldDeplete = true
+    private var closed = false
 
     override fun read(sink: Buffer, byteCount: Long): Long = try {
-        val bytesRead = super.read(sink, byteCount)
-        if (bytesRead == -1L) shouldDeplete = false
-        bytesRead
+        super.read(sink, byteCount).also { if (it == -1L) shouldDeplete = false }
     } catch (e: IOException) {
         shouldDeplete = false
         throw e
     }
 
     override fun close() {
-        if (shouldDeplete) {
-            try {
-                delegate.buffer().readAll(blackholeSink())
-            } catch (e: IOException) {
-                // Best-effort drain; the caller's bytes were already delivered.
+        if (closed) return
+        closed = true
+        val timeout = timeout()
+        val hadDeadline = timeout.hasDeadline()
+        val oldDeadline = if (hadDeadline) timeout.deadlineNanoTime() else 0L
+        try {
+            if (shouldDeplete && byteBudget > 0 && timeBudgetNanos > 0) {
+                val deadline = System.nanoTime() + timeBudgetNanos
+                timeout.deadlineNanoTime(if (hadDeadline) minOf(oldDeadline, deadline) else deadline)
+                val discard = Buffer()
+                var drained = 0L
+                while (drained < byteBudget) {
+                    timeout.throwIfReached()
+                    if (System.nanoTime() >= deadline) break
+                    val count = read(discard, minOf(8192L, byteBudget - drained))
+                    if (count == -1L) break
+                    if (count == 0L) break
+                    drained += count
+                    discard.skip(count)
+                }
             }
+        } catch (_: IOException) {
+            // A timeout or truncated stream affects capture completeness, not the caller.
+        } finally {
+            if (hadDeadline) timeout.deadlineNanoTime(oldDeadline) else timeout.clearDeadline()
+            shouldDeplete = false
+            super.close()
         }
-        shouldDeplete = false
-        super.close()
+    }
+
+    companion object {
+        const val DEFAULT_BYTE_BUDGET = 1_048_576L
+        const val DEFAULT_TIME_BUDGET_NANOS = 100_000_000L
     }
 }

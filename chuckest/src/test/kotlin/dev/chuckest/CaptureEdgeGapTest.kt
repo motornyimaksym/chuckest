@@ -106,7 +106,7 @@ class CaptureEdgeGapTest {
             collector = realCollector(),
             redactionNames = { emptySet() },
         )
-        val updated = recorder.recordRequestBody(0L, dev.chuckest.internal.capture.RequestCapture.Result(
+        val updated = recorder.recordRequestBody(dev.chuckest.internal.model.Transaction(), dev.chuckest.internal.capture.RequestCapture.Result(
             rawBytes = byteArrayOf(1),
             bodyText = "x",
             isEncoded = false,

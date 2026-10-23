@@ -54,4 +54,5 @@
     <string name="chuckest_tab_response">응답</string>
     <string name="chuckest_url_decoded">디코딩됨</string>
     <string name="chuckest_url_encoded">인코딩됨</string>
+    <string name="chuckest_export_partial">일부만 내보냄: 캡처 기록이 내보내기 한도를 초과했습니다</string>
 </resources>

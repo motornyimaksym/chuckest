@@ -48,7 +48,7 @@ class RobustnessStressTest {
     }
 
     private fun rowCount(): Int {
-        val db = context.openOrCreateDatabase(DB_NAME, Context.MODE_PRIVATE, null)
+        val db = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(File(context.noBackupFilesDir, "chuckest/$DB_NAME").apply { parentFile!!.mkdirs() }, null)
         try {
             return db.rawQuery("SELECT COUNT(*) FROM transactions", null).use {
                 if (it.moveToFirst()) it.getInt(0) else 0
@@ -178,7 +178,7 @@ class RobustnessStressTest {
             while (System.currentTimeMillis() < deadline && rowCount() == 0) Thread.sleep(50)
             assertTrue("request row appeared", rowCount() > 0)
 
-            val db = context.openOrCreateDatabase(DB_NAME, Context.MODE_PRIVATE, null)
+            val db = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(File(context.noBackupFilesDir, "chuckest/$DB_NAME").apply { parentFile!!.mkdirs() }, null)
             try {
                 db.delete("transactions", null, null)
             } finally {
@@ -215,7 +215,7 @@ class RobustnessStressTest {
             var storedLen = -1
             var truncated = -1
             while (System.currentTimeMillis() < commitDeadline && storedLen < 0) {
-                val db = context.openOrCreateDatabase(DB_NAME, Context.MODE_PRIVATE, null)
+                val db = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(File(context.noBackupFilesDir, "chuckest/$DB_NAME").apply { parentFile!!.mkdirs() }, null)
                 try {
                     db.rawQuery(
                         "SELECT LENGTH(responseBody), instr(responseBody, '--- Content truncated ---') " +
@@ -240,7 +240,7 @@ class RobustnessStressTest {
     }
 
     private fun resetStorage() {
-        val dbFile = context.getDatabasePath(DB_NAME)
+        val dbFile = File(context.noBackupFilesDir, "chuckest/$DB_NAME")
         dbFile.delete()
         File(dbFile.parentFile, "$DB_NAME-journal").delete()
         File(dbFile.parentFile, "$DB_NAME-wal").delete()

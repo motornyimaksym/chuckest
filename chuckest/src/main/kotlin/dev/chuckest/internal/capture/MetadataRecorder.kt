@@ -77,9 +77,10 @@ internal class MetadataRecorder(
      * the decoded display text for the assigned id, and returns the updated
      * in-memory transaction so the response phase can carry the body forward.
      */
-    fun recordRequestBody(id: Long, result: RequestCapture.Result): Transaction {
+    fun recordRequestBody(previous: Transaction, result: RequestCapture.Result): Transaction {
         events.incrementAndGet()
-        val base = lastBuilt ?: Transaction(id = id)
+        val id = previous.id
+        val base = previous
         // The in-memory hook always reflects the captured body so tests and
         // telemetry can inspect it, even when the storage id is 0 (storage
         // dispatch unavailable, e.g. under JVM stubs).

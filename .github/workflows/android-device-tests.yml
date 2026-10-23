@@ -110,6 +110,10 @@ jobs:
               target.parent.mkdir(parents=True, exist_ok=True)
               shutil.copy2(report, target)
               archived.append(target.as_posix())
+          for coverage in Path('chuckest/build/outputs/code_coverage').rglob('*.ec'):
+              target = Path('reports/device') / ('api-' + os.environ['DEVICE_API']) / coverage
+              target.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(coverage, target)
           if os.environ['EMULATOR_OUTCOME'] != 'success':
               raise SystemExit('Emulator/test execution failed; no PASS receipt will be written.')
           executed = 0

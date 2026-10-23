@@ -54,4 +54,5 @@
     <string name="chuckest_tab_response">Жауап</string>
     <string name="chuckest_url_decoded">Декодталған</string>
     <string name="chuckest_url_encoded">Кодталған</string>
+    <string name="chuckest_export_partial">Ішінара экспорт: түсіру тарихы экспорт шегінен асып кетті</string>
 </resources>

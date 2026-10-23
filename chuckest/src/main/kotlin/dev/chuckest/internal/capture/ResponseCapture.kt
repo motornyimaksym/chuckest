@@ -59,7 +59,7 @@ internal class ResponseCapture private constructor(
         val contentTypeString = response.body?.contentType()?.toString()
         val isImageContentType = contentTypeString?.startsWith("image/", ignoreCase = true) == true
         if (isImageContentType && raw.size < MAX_BLOB_SIZE) {
-            return Result(raw, "", false, observed, observed > maxContentLength, raw)
+            return Result(raw, "", false, observed, observed > maxContentLength || tee.isPartial, raw)
         }
 
         val resolved = ContentDecoderChain.resolveContentEncoding(
@@ -75,9 +75,9 @@ internal class ResponseCapture private constructor(
             response = response,
             bodyDecoders = bodyDecoders,
         )
-        val truncated = observed > maxContentLength || resolved.truncated
+        val truncated = observed > maxContentLength || resolved.truncated || tee.isPartial
         val finalText =
-            if (truncated && text.isNotEmpty()) text + RequestCapture.TRUNCATION_MARKER else text
+            if (truncated) text + RequestCapture.TRUNCATION_MARKER else text
         return Result(
             rawBytes = raw,
             bodyText = finalText,
@@ -148,7 +148,7 @@ internal class ResponseCapture private constructor(
             val body = response.body ?: return null
             if (!response.hasBody()) return null
             val contentType = body.contentType()?.toString()
-            val tee = BoundedTeeSource(body.source(), maxContentLength)
+            val tee = BoundedTeeSource(body.source(), maxContentLength, body.contentLength())
             val wrappedSource: Source = if (alwaysRead) DepletingSource(tee) else tee
             // Keep the declared content type/length verbatim so the caller
             // sees the same headers as without the interceptor (F010).

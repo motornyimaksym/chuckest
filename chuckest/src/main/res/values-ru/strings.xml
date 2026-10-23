@@ -54,4 +54,5 @@
     <string name="chuckest_tab_response">Ответ</string>
     <string name="chuckest_url_decoded">Декодированный</string>
     <string name="chuckest_url_encoded">Закодированный</string>
+    <string name="chuckest_export_partial">Частичный экспорт: история захватов превышает лимит экспорта</string>
 </resources>

@@ -93,7 +93,14 @@ fun registerJacocoReport(name: String, out: String, scope: FileTree): TaskProvid
         // Both unit-test variants write build/jacoco/*.exec, which the
         // executionData fileTree below consumes; Gradle requires the producer
         // tasks to be declared as inputs of this report.
-        dependsOn("testDebugUnitTest", "testReleaseUnitTest", ":chuckest:connectedDebugAndroidTest")
+        dependsOn("testDebugUnitTest", "testReleaseUnitTest")
+        if (providers.gradleProperty("archivedDeviceCoverage").orNull != "true") {
+            dependsOn(":chuckest:connectedDebugAndroidTest")
+        } else {
+            val archived = rootProject.fileTree("reports/device/api-35/chuckest") { include("**/*.ec") }
+            executionData.setFrom(jacocoExecutionData, archived)
+            doFirst { check(!archived.isEmpty) { "Archived API 35 device coverage is required" } }
+        }
         reports {
             xml.required.set(true)
             xml.outputLocation.set(layout.buildDirectory.file("reports/coverage/$out"))
@@ -101,7 +108,7 @@ fun registerJacocoReport(name: String, out: String, scope: FileTree): TaskProvid
         }
         classDirectories.setFrom(scope)
         sourceDirectories.setFrom(files("src/main/kotlin"))
-        executionData.setFrom(jacocoExecutionData)
+        if (providers.gradleProperty("archivedDeviceCoverage").orNull != "true") executionData.setFrom(jacocoExecutionData)
     }
 
 val jacocoCoreReport = registerJacocoReport("jacocoCoreReport", "core.xml", jacocoCore)

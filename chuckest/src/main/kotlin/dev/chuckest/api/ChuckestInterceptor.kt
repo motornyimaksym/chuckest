@@ -82,7 +82,7 @@ public class ChuckestInterceptor private constructor(builder: Builder, context: 
                     ?.hostAddress
                 // Body is recorded only on a completed write; a transport
                 // failure leaves the body absent (F008/F012).
-                val txWithBody = capture?.let { recorder.recordRequestBody(id, it.finish()) } ?: transaction
+                val txWithBody = capture?.let { recorder.recordRequestBody(transaction, it.finish()) } ?: transaction
                 // bounded response-body tee (F009/F010/F011/F012/F024).
                 // The terminal collector event is dispatched from the tee's
                 // finalization callback (EOF/close/error) exactly once.

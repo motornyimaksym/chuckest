@@ -23,6 +23,7 @@ internal object ImagePreviewDecoder {
 
     /** Preview long-edge bound in pixels (F044 memory budget). */
     const val MAX_LONG_EDGE: Int = 2048
+    const val MAX_BITMAP_BYTES: Long = MAX_LONG_EDGE.toLong() * MAX_LONG_EDGE * 4
 
     /** Result of a bounded decode. */
     data class Preview(
@@ -44,7 +45,7 @@ internal object ImagePreviewDecoder {
 
         val longEdge = maxOf(bounds.outWidth, bounds.outHeight)
         var sample = 1
-        while (longEdge / (sample * 2) >= MAX_LONG_EDGE) sample *= 2
+        while ((longEdge.toLong() + sample - 1L) / sample > MAX_LONG_EDGE) sample *= 2
 
         val decodeOptions = BitmapFactory.Options().apply {
             inSampleSize = sample
@@ -52,6 +53,11 @@ internal object ImagePreviewDecoder {
         }
         val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, decodeOptions)
             ?: return null
+        if (bitmap.width > MAX_LONG_EDGE || bitmap.height > MAX_LONG_EDGE ||
+            bitmap.allocationByteCount.toLong() > MAX_BITMAP_BYTES) {
+            bitmap.recycle()
+            return null
+        }
         return Preview(bitmap, LuminanceEstimator.estimate(bitmap))
     }
 }

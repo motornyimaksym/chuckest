@@ -97,10 +97,10 @@ class ExporterGapTest {
     @Test
     fun curlEdgeStates() {
         val noHeadersBody = CurlExporter.toCurl(txn(method = null, requestBody = "x", requestHeaders = null))
-        assertEquals("curl -X  --data $'x' http://localhost/x?q=1", noHeadersBody)
+        assertEquals("curl --request '' --data-binary 'x' -- 'http://localhost/x?q=1'", noHeadersBody)
 
         val unparseable = CurlExporter.toCurl(txn(url = "not a url", requestBody = null))
-        assertTrue(unparseable.endsWith("not a url"))
+        assertTrue(unparseable.endsWith("'not a url'"))
 
         val blankBody = CurlExporter.toCurl(txn(requestBody = ""))
         assertFalse(blankBody.contains("--data"))

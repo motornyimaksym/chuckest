@@ -31,7 +31,7 @@ import android.database.sqlite.SQLiteOpenHelper
  */
 internal class InspectorDatabase(context: Context) :
     SQLiteOpenHelper(
-        context.applicationContext,
+        StoragePaths.databaseContext(context),
         DATABASE_NAME,
         null,
         DATABASE_VERSION,

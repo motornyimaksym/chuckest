@@ -1,5 +1,7 @@
 package dev.chuckest
 
+import android.database.sqlite.SQLiteDatabase
+
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -42,15 +44,15 @@ class CollectorLifecycleTest {
     @Before
     fun setUp() {
         // Hermetic: wipe the database, payloads and the persisted cleanup state.
-        app.deleteDatabase(InspectorDatabase.DATABASE_NAME)
-        File(app.filesDir, InspectorDatabase.PAYLOAD_DIR_NAME).deleteRecursively()
+        SQLiteDatabase.deleteDatabase(dev.chuckest.internal.storage.StoragePaths.database(app))
+        dev.chuckest.internal.storage.StoragePaths.payloads(app).deleteRecursively()
         retentionPrefs.edit().clear().commit()
     }
 
     @After
     fun tearDown() {
-        app.deleteDatabase(InspectorDatabase.DATABASE_NAME)
-        File(app.filesDir, InspectorDatabase.PAYLOAD_DIR_NAME).deleteRecursively()
+        SQLiteDatabase.deleteDatabase(dev.chuckest.internal.storage.StoragePaths.database(app))
+        dev.chuckest.internal.storage.StoragePaths.payloads(app).deleteRecursively()
         retentionPrefs.edit().clear().commit()
     }
 
@@ -93,7 +95,7 @@ class CollectorLifecycleTest {
         val collector = ChuckestCollector(app, false, RetentionManager.Period.ONE_WEEK)
         assertFalse(
             "construction must not open the database (lazy dispatcher)",
-            app.getDatabasePath(InspectorDatabase.DATABASE_NAME).exists(),
+            dev.chuckest.internal.storage.StoragePaths.database(app).exists(),
         )
         collector.close()
     }

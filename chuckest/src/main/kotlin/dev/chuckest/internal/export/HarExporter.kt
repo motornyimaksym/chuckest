@@ -48,6 +48,12 @@ internal object HarExporter {
         return w.toString()
     }
 
+    fun entryJson(transaction: Transaction): String {
+        val writer = MinimalJsonWriter()
+        writeEntry(writer, transaction)
+        return writer.toString()
+    }
+
     private fun writeEntry(w: MinimalJsonWriter, txn: Transaction) {
         w.beginObject()
         txn.requestDate?.let { w.name("startedDateTime").value(harTimestamp(it)) }

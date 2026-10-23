@@ -211,19 +211,56 @@ def validate_reports(check_id, root, report_names, sha):
         data = junit([path for path in raw if path.suffix == ".xml"])
         return {"assertion_count": len(ASSERTIONS[check_id]), "test_count": data["test_count"]}
     if check_id == "performance":
-        rows = report.get("cases", [])
-        if {row.get("id") for row in rows} != PERFORMANCE_CASES or len(rows) != len(PERFORMANCE_CASES):
-            raise GateError("All five performance scenarios are required")
-        for row in rows:
-            if not row.get("metric") or not row.get("unit") or row.get("samples", 0) < 3:
-                raise GateError("Performance evidence needs a metric, unit and >=3 samples")
-            value, limit = row.get("value"), row.get("limit")
-            if not all(isinstance(x, (int, float)) and not isinstance(x, bool)
-                       and math.isfinite(x) and x >= 0 for x in (value, limit)):
-                raise GateError("Performance values must be finite non-negative numbers")
-            if limit == 0 or value > limit or not row.get("budget_reference"):
-                raise GateError("Performance limit exceeded or no documented budget")
-        return {"case_count": len(rows)}
+        from run_performance import PROFILES as BENCHMARK_PROFILES, BUDGETS, summarize
+        if report.get("measurement") != "android-device" or report.get("source_dirty") is not False:
+            raise GateError("Performance acceptance requires clean-source Android measurements, not modeled data")
+        profiles = {}
+        required_metrics = {"elapsed_ms", "cpu_ms", "java_heap_peak_bytes", "java_heap_delta_bytes", "native_heap_peak_bytes", "native_heap_delta_bytes", "captured_request_bytes", "captured_response_bytes", "decoded_response_bytes", "max_call_ms", "transferred_bytes"}
+        for path in raw:
+            if path.suffix != ".json":
+                continue
+            value = read_json(path)
+            if value.get("kind") != "android-performance-raw":
+                continue
+            profile = value.get("profile")
+            if profile not in BENCHMARK_PROFILES or profile in profiles:
+                raise GateError("Duplicate or unexpected measured profile")
+            if value.get("source_dirty") is not False or value.get("api") not in {21, 35} or not value.get("device"):
+                raise GateError("Missing benchmark device/source provenance")
+            startup = value.get("startup_ms", [])
+            if len(startup) < 3 or not all(isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and x >= 0 for x in startup):
+                raise GateError("Measured startup samples are required")
+            if set(value.get("cases", {})) != PERFORMANCE_CASES:
+                raise GateError("All measured workload cases are required")
+            for scenario, samples in value["cases"].items():
+                if len(samples) < 3:
+                    raise GateError("At least three device samples are required")
+                for sample in samples:
+                    if not required_metrics.issubset(sample) or not all(isinstance(sample[k], (int, float)) and not isinstance(sample[k], bool) and math.isfinite(sample[k]) and sample[k] >= 0 for k in required_metrics):
+                        raise GateError("Invalid measured sample")
+                    if sample.get("requests") != (100 if scenario == "concurrency" else 1) or sample["transferred_bytes"] <= 0:
+                        raise GateError("The actual HTTP workload was not completed")
+                    if sample["elapsed_ms"] > 30_000 or max(sample["java_heap_delta_bytes"], sample["native_heap_delta_bytes"]) > 64 * 1024 * 1024:
+                        raise GateError("Workload completion or heap budget exceeded")
+            names = value.get("report_paths", [])
+            if not names or not set(names).issubset(attached):
+                raise GateError("Attach each benchmark APK and executed JUnit report")
+            apk = [relative_report(root, name) for name in names if name.endswith(".apk")]
+            if len(apk) != 1 or digest(apk[0]) != value.get("apk_sha256") or apk[0].stat().st_size != value.get("apk_bytes"):
+                raise GateError("Measured APK differs from benchmark provenance")
+            with zipfile.ZipFile(apk[0]) as archive:
+                if "classes.dex" not in archive.namelist() or archive.testzip():
+                    raise GateError("Benchmark APK is invalid")
+            tests = junit([relative_report(root, name) for name in names if name.endswith(".xml")])
+            if not any("PerformanceDeviceTest.measureMatchedWorkloads" in name for name in tests["test_names"]):
+                raise GateError("Benchmark instrumentation did not execute")
+            profiles[profile] = path.relative_to(root).as_posix()
+        expected = summarize(root, profiles, sha)
+        if report.get("cases") != expected["cases"] or report.get("comparisons") != expected["comparisons"]:
+            raise GateError("Performance summary differs from measured raw samples")
+        if any(row["value"] > row["limit"] for row in expected["cases"]):
+            raise GateError("Measured performance limit exceeded")
+        return {"case_count": len(BUDGETS), "profile_count": len(profiles)}
     raise GateError(f"Unsupported check: {check_id}")
 
 

@@ -54,4 +54,5 @@
     <string name="chuckest_tab_response">Respuesta</string>
     <string name="chuckest_url_decoded">Decodificada</string>
     <string name="chuckest_url_encoded">Codificada</string>
+    <string name="chuckest_export_partial">Exportación parcial: el historial supera el límite de exportación</string>
 </resources>

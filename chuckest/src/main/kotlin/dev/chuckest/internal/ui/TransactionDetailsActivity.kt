@@ -456,6 +456,10 @@ internal class TransactionDetailsActivity : Activity() {
             return
         }
 
+        // A pending query must not show the previous query's highlights or navigation.
+        adapter.clearSearchState()
+        state.matches = emptyList()
+        state.currentIndex = -1
         // While computing, hide the stale counter.
         counter.visibility = View.GONE
         prev.isEnabled = false
@@ -579,30 +583,35 @@ internal class TransactionDetailsActivity : Activity() {
 
     private fun loadTransaction(id: Long) {
         val seq = ++loadSequence
+        val mode = urlEncoded
         if (!hasLoaded) {
             titleView.setText(R.string.chuckest_loading)
         }
         val handler = workerHandler ?: return
         handler.post {
-            val store = TransactionStore(applicationContext)
-            val txn: Transaction? = try {
-                store.getById(id)
-            } catch (_: Throwable) {
-                null
-            } finally {
-                store.close()
-            }
+            // Store acquisition and formatting are both contained and off the main thread.
+            var loadFailed = false
+            val prepared = try {
+                TransactionStore(applicationContext).use { it.getById(id) }?.let { txn ->
+                    Triple(txn,
+                        buildFormattedBody(txn.requestBody, txn.requestContentType, txn.isRequestBodyEncoded, mode),
+                        buildFormattedBody(txn.responseBody, txn.responseContentType, txn.isResponseBodyEncoded, mode))
+                }
+            } catch (_: Exception) { loadFailed = true; null }
             mainHandler.post {
                 // Stale-result discard: if the activity is finishing or the
                 // sequence has moved on (e.g. a newer load was triggered),
                 // drop this result.
-                if (seq != loadSequence || isFinishing || isDestroyed) return@post
+                if (seq != loadSequence || mode != urlEncoded || isFinishing || isDestroyed) return@post
                 hasLoaded = true
+                val txn = prepared?.first
                 if (txn == null) {
-                    titleView.setText(R.string.chuckest_detail_not_found)
+                    titleView.setText(if (loadFailed) R.string.chuckest_list_error else R.string.chuckest_detail_not_found)
                     return@post
                 }
                 currentTransaction = txn
+                requestFormattedBody = prepared.second
+                responseFormattedBody = prepared.third
                 bindAll(txn)
             }
         }
@@ -680,8 +689,7 @@ internal class TransactionDetailsActivity : Activity() {
 
     private fun toggleUrlMode() {
         urlEncoded = !urlEncoded
-        val txn = currentTransaction ?: return
-        bindAll(txn)
+        if (currentTransaction != null) loadTransaction(currentTxnId)
     }
 
     // ------------------------------------------------------------------
@@ -810,11 +818,7 @@ internal class TransactionDetailsActivity : Activity() {
 
         // Body
         requestRawBody = txn.requestBody
-        requestFormattedBody = buildFormattedBody(
-            raw = txn.requestBody,
-            contentType = txn.requestContentType,
-            encoded = txn.isRequestBodyEncoded,
-        )
+
 
         val bodyText = requestFormattedBody
         if (bodyText.isNullOrEmpty()) {
@@ -891,11 +895,7 @@ internal class TransactionDetailsActivity : Activity() {
 
         // Body
         responseRawBody = txn.responseBody
-        responseFormattedBody = buildFormattedBody(
-            raw = txn.responseBody,
-            contentType = txn.responseContentType,
-            encoded = txn.isResponseBodyEncoded,
-        )
+
 
         val bodyText = responseFormattedBody
         if (bodyText.isNullOrEmpty()) {
@@ -965,13 +965,14 @@ internal class TransactionDetailsActivity : Activity() {
         raw: String?,
         contentType: String?,
         encoded: Boolean,
+        urlMode: Boolean = urlEncoded,
     ): String? {
         if (raw.isNullOrEmpty()) return raw
         if (encoded) return raw  // binary/encoded: no formatting
         return when (BodyFormatter.mediaType(contentType)) {
             "json" -> BodyFormatter.formatJson(raw)
             "xml" -> BodyFormatter.formatXml(raw)
-            "form" -> if (urlEncoded) raw else BodyFormatter.formatUrlEncodedForm(raw)
+            "form" -> if (urlMode) raw else BodyFormatter.formatUrlEncodedForm(raw)
             else -> raw
         }
     }
@@ -1050,23 +1051,16 @@ internal class TransactionDetailsActivity : Activity() {
     // ------------------------------------------------------------------
 
     private fun shareAsFile(content: String, baseName: String, extension: String) {
-        val file = ExportFiles.writeExport(this, content, baseName, extension)
-        if (file == null) {
-            Toast.makeText(this, getString(R.string.chuckest_export_no_file), Toast.LENGTH_SHORT).show()
-            return
-        }
-        val intent = ExportShare.shareAsFile(
-            this,
-            file,
-            getString(R.string.chuckest_share_title),
-            "Chuckest export",
-            baseName,
-        )
-        if (intent == null) {
-            file.delete()
-            Toast.makeText(this, getString(R.string.chuckest_export_no_file), Toast.LENGTH_SHORT).show()
-        } else {
-            startActivity(intent)
+        workerHandler?.post {
+            val file = ExportFiles.writeExport(applicationContext, content, baseName, extension)
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                val intent = file?.let { ExportShare.shareAsFile(this, it, getString(R.string.chuckest_share_title), "Chuckest export", baseName) }
+                try {
+                    if (intent != null) startActivity(intent)
+                    else Toast.makeText(this, R.string.chuckest_export_no_file, Toast.LENGTH_SHORT).show()
+                } catch (_: Exception) { Toast.makeText(this, R.string.chuckest_export_no_file, Toast.LENGTH_SHORT).show() }
+            }
         }
     }
 
@@ -1097,22 +1091,18 @@ internal class TransactionDetailsActivity : Activity() {
                 "request" -> currentTransaction?.requestBody
                 else -> currentTransaction?.responseBody
             } ?: ""
-        val ok = try {
-            val stream = contentResolver.openOutputStream(uri)
-            if (stream == null) {
-                false
-            } else {
-                stream.use { it.write(text.toByteArray()) }
+        workerHandler?.post {
+            val ok = try {
+                val file = ExportFiles.writeExport(applicationContext, text, "saved_body", "txt") ?: error("Export budget exceeded")
+                val stream = contentResolver.openOutputStream(uri) ?: error("No output stream")
+                stream.use { out -> file.inputStream().use { it.copyTo(out, 8192) } }
                 true
+            } catch (_: Exception) { false }
+            mainHandler.post {
+                if (!isFinishing && !isDestroyed) Toast.makeText(this,
+                    if (ok) R.string.chuckest_file_saved else R.string.chuckest_save_failed, Toast.LENGTH_SHORT).show()
             }
-        } catch (t: Throwable) {
-            false
         }
-        Toast.makeText(
-            this,
-            getString(if (ok) R.string.chuckest_file_saved else R.string.chuckest_save_failed),
-            Toast.LENGTH_SHORT,
-        ).show()
     }
 
 }

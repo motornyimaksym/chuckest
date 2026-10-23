@@ -29,6 +29,19 @@ Attach each raw path listed by a structured report with a separate `--report`. `
 
 `release_gate.py --preflight` checks version and repository metadata only. The full gate requires all ten receipts on the current clean SHA, revalidates raw files, and checks aggregate coverage. Contract coverage is enforced from executed tests, independently of development journals.
 
-## Performance limitation
+## Performance and release automation
 
-The bundled performance producer uses a host-side model with simulated timings. Its output alone is insufficient for measured Android performance acceptance, even if the machine validator accepts its schema. Replace it with real device measurements before claiming release performance validation. See [PERFORMANCE.md](PERFORMANCE.md).
+Performance evidence must come from the matched Android release profiles in
+[PERFORMANCE.md](PERFORMANCE.md). The validator checks raw samples, device/source
+provenance, measured APKs, and executed instrumentation. Modeled reports and
+`--allow-dirty` development runs cannot approve a release.
+
+The [release workflow](../.github/workflows/publish-release.yml) imports API 21/35
+reports and API 35 execution data from the same workflow/source SHA. Coverage
+reports use `-ParchivedDeviceCoverage=true`; that mode requires actual archived
+`.ec` inputs rather than silently omitting instrumentation. Normal coverage tasks
+run the connected library suite themselves.
+
+Manual workflow dispatch validates an unsigned bundle only. Publication requires
+a verified merged PR into `release`, all ten receipts, and the signing/Central
+secrets described in [PUBLISHING.md](PUBLISHING.md).

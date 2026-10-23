@@ -184,7 +184,7 @@ class TransactionListUiTest {
         // connection checkpoints the WAL into the main file and removes the
         // -wal/-shm, so the corruption below is visible to the next open.
         collector.close()
-        val dbFile = context.getDatabasePath(DB_NAME)
+        val dbFile = File(context.noBackupFilesDir, "chuckest/$DB_NAME")
         File(dbFile.parentFile, "$DB_NAME-journal").delete()
         File(dbFile.parentFile, "$DB_NAME-wal").delete()
         File(dbFile.parentFile, "$DB_NAME-shm").delete()
@@ -385,7 +385,7 @@ class TransactionListUiTest {
 
         // Payload cleanup (F029): files for deleted rows are gone, kept rows'
         // payloads remain.
-        val payloads = File(context.filesDir, PAYLOAD_DIR).listFiles().orEmpty().map { it.name }
+        val payloads = File(context.noBackupFilesDir, "chuckest/$PAYLOAD_DIR").listFiles().orEmpty().map { it.name }
         assertTrue("payload of kept row a remains", payloads.contains("tx_$idA.resp"))
         assertTrue("payload of kept row b remains", payloads.contains("tx_$idB.resp"))
         assertFalse("payload of deleted row c removed", payloads.contains("tx_$idC.resp"))
@@ -649,7 +649,7 @@ class TransactionListUiTest {
 
     /** 9,999 direct-SQL metadata rows (ids start at 2, one row per index). */
     private fun bulkInsert(count: Int, startId: Long = 2) {
-        val db = context.openOrCreateDatabase(DB_NAME, Context.MODE_PRIVATE, null)
+        val db = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(File(context.noBackupFilesDir, "chuckest/$DB_NAME").apply { parentFile!!.mkdirs() }, null)
         try {
             db.beginTransaction()
             val base = System.currentTimeMillis() - 60_000L
@@ -684,7 +684,7 @@ class TransactionListUiTest {
     }
 
     private fun deleteRowById(id: Long) {
-        val db = context.openOrCreateDatabase(DB_NAME, Context.MODE_PRIVATE, null)
+        val db = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(File(context.noBackupFilesDir, "chuckest/$DB_NAME").apply { parentFile!!.mkdirs() }, null)
         try {
             db.delete("transactions", "id = ?", arrayOf(id.toString()))
         } finally {
@@ -693,7 +693,7 @@ class TransactionListUiTest {
     }
 
     private fun resetStorage() {
-        val dbFile = context.getDatabasePath(DB_NAME)
+        val dbFile = File(context.noBackupFilesDir, "chuckest/$DB_NAME")
         // Main file plus every auxiliary file: a leftover WAL (committed
         // pages) would be replayed onto a freshly created main file and
         // resurrect the previous test's schema (orphan -wal + empty main db
@@ -702,7 +702,7 @@ class TransactionListUiTest {
         File(dbFile.parentFile, "$DB_NAME-journal").delete()
         File(dbFile.parentFile, "$DB_NAME-wal").delete()
         File(dbFile.parentFile, "$DB_NAME-shm").delete()
-        File(context.filesDir, PAYLOAD_DIR).listFiles()?.forEach { it.delete() }
+        File(context.noBackupFilesDir, "chuckest/$PAYLOAD_DIR").listFiles()?.forEach { it.delete() }
     }
 
     // ------------------------------------------------------------------
@@ -978,7 +978,7 @@ class TransactionListUiTest {
     }
 
     private fun rowCount(where: String, vararg args: String): Int {
-        val db = context.openOrCreateDatabase(DB_NAME, Context.MODE_PRIVATE, null)
+        val db = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(File(context.noBackupFilesDir, "chuckest/$DB_NAME").apply { parentFile!!.mkdirs() }, null)
         try {
             db.rawQuery("SELECT COUNT(*) FROM transactions WHERE $where", args).use {
                 return if (it.moveToFirst()) it.getInt(0) else 0
@@ -991,7 +991,7 @@ class TransactionListUiTest {
     }
 
     private fun rowIdFor(path: String): Long {
-        val db = context.openOrCreateDatabase(DB_NAME, Context.MODE_PRIVATE, null)
+        val db = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(File(context.noBackupFilesDir, "chuckest/$DB_NAME").apply { parentFile!!.mkdirs() }, null)
         try {
             val id: Long? = db.rawQuery("SELECT id FROM transactions WHERE path = ?", arrayOf(path)).use {
                 if (it.moveToFirst()) it.getLong(0) else null

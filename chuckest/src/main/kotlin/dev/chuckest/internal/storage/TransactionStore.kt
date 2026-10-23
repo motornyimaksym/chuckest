@@ -19,17 +19,28 @@ import java.io.File
  * and their payload files together, and [cleanupOrphanPayloads] removes files
  * left behind by a crash between row commit and file commit (F031).
  */
-internal class TransactionStore(context: Context) : TransactionWriter {
+internal class TransactionStore(context: Context) : TransactionWriter, java.io.Closeable {
 
     internal val db: InspectorDatabase = InspectorDatabase(context)
     private val payloadDir: File =
-        File(context.applicationContext.filesDir, InspectorDatabase.PAYLOAD_DIR_NAME)
+        StoragePaths.payloads(context)
 
-    init {
-        // Fail fast on schema mismatch (e.g. downgrade) before the store is
-        // usable; cleanup also needs a live connection when payloads exist.
+    private val lease = StorageSessions.acquire(context) {
         db.readableDatabase
         cleanupOrphanPayloads()
+    }
+    private var closed = false
+
+    internal val logicalIds: java.util.concurrent.atomic.AtomicLong
+    init {
+        try {
+            db.readableDatabase
+            logicalIds = StorageSessions.ids(context, maxId())
+        } catch (failure: Throwable) {
+            lease.close()
+            db.close()
+            throw failure
+        }
     }
 
     /** Inserts metadata; returns the generated row id. */
@@ -257,6 +268,42 @@ internal class TransactionStore(context: Context) : TransactionWriter {
         }
     }
 
+    data class ExportCursor(val date: Long, val id: Long)
+    data class ExportRow(val cursor: ExportCursor, val transaction: Transaction?)
+
+    /** Oversized rows are represented by a key only, never loaded into a CursorWindow. */
+    fun exportPage(snapshotId: Long, after: ExportCursor?, startTimestamp: Long?, ids: Collection<Long>?, limit: Int): List<ExportRow> {
+        require(limit in 1..8 && (ids == null || ids.size <= 500))
+        val conditions = mutableListOf("id <= ?")
+        val args = mutableListOf(snapshotId.toString())
+        if (after != null) {
+            conditions += "(COALESCE(requestDate, 0) < ? OR (COALESCE(requestDate, 0) = ? AND id < ?))"
+            args += listOf(after.date.toString(), after.date.toString(), after.id.toString())
+        }
+        if (startTimestamp != null) { conditions += "requestDate >= ?"; args += startTimestamp.toString() }
+        if (ids != null) {
+            if (ids.isEmpty()) return emptyList()
+            conditions += "id IN (${ids.joinToString(",") { "?" }})"
+            args += ids.map { it.toString() }
+        }
+        val columns = EXPORT_COLUMNS.split(", ")
+        val safe = EXPORT_TEXT_COLUMNS.joinToString(" + ") { "COALESCE(length($it), 0)" } + " <= 700000"
+        val projection = columns.joinToString(", ") {
+            when {
+                it == "responseImage" -> "NULL AS responseImage"
+                it in EXPORT_TEXT_COLUMNS -> "CASE WHEN $safe THEN $it ELSE NULL END AS $it"
+                else -> it
+            }
+        }
+        return withWindow(db.readableDatabase.rawQuery(
+            "SELECT $projection, CASE WHEN $safe THEN 0 ELSE 1 END AS oversized FROM ${InspectorDatabase.TABLE} " +
+                "WHERE ${conditions.joinToString(" AND ")} ORDER BY COALESCE(requestDate, 0) DESC, id DESC LIMIT $limit",
+            args.toTypedArray(),
+        )) { cursor -> cursor.mapAll {
+            ExportRow(ExportCursor(it.getLong(1), it.getLong(0)), if (it.getInt(33) == 0) it.toTransaction() else null)
+        } }
+    }
+
     /** Deletes every row and its payload files. Returns removed row count. */
     fun deleteAll(): Int {
         val deleted = db.writableDatabase.delete(InspectorDatabase.TABLE, null, null)
@@ -280,18 +327,19 @@ internal class TransactionStore(context: Context) : TransactionWriter {
 
     /** Retention: removes rows with requestDate <= [threshold] (F027 cutoff). */
     override fun deleteBefore(threshold: Long): Int {
-        val expired =
-            withWindow(db.readableDatabase.rawQuery(
-                "SELECT * FROM ${InspectorDatabase.TABLE} WHERE requestDate <= ?",
+        var total = 0
+        while (true) {
+            val expired = withWindow(db.readableDatabase.rawQuery(
+                "SELECT id, requestRawPath, responseRawPath FROM ${InspectorDatabase.TABLE} WHERE requestDate <= ? LIMIT 500",
                 arrayOf(threshold.toString()),
-            )) { cursor -> cursor.mapAll { it.toTransaction() } }
-        val deleted = db.writableDatabase.delete(
-            InspectorDatabase.TABLE,
-            "requestDate <= ?",
-            arrayOf(threshold.toString()),
-        )
-        expired.forEach { deletePayloadFiles(it) }
-        return deleted
+            )) { cursor -> cursor.mapAll { Triple(it.getLong(0), it.getString(1), it.getString(2)) } }
+            if (expired.isEmpty()) return total
+            total += db.writableDatabase.delete(InspectorDatabase.TABLE,
+                "id IN (${expired.joinToString(",") { "?" }})", expired.map { it.first.toString() }.toTypedArray())
+            expired.forEach { (_, request, response) ->
+                listOfNotNull(request, response).forEach { File(payloadDir, it).delete() }
+            }
+        }
     }
 
     /**
@@ -312,7 +360,7 @@ internal class TransactionStore(context: Context) : TransactionWriter {
     }
 
     /** Removes payload files without a matching row (crash cleanup, F031). */
-    fun cleanupOrphanPayloads(): Int {
+    private fun cleanupOrphanPayloads(): Int {
         if (!payloadDir.exists()) return 0
         val known =
             withWindow(db.readableDatabase.rawQuery(
@@ -328,14 +376,18 @@ internal class TransactionStore(context: Context) : TransactionWriter {
             }
         var removed = 0
         payloadDir.listFiles().orEmpty().forEach { file ->
-            if (file.isFile && !file.name.startsWith(".tmp-") && file.name !in known) {
+            if (file.isFile && (file.name.startsWith(".tmp-") || file.name !in known)) {
                 if (file.delete()) removed++
             }
         }
         return removed
     }
 
-    override fun close() { db.close() }
+    override fun close() {
+        if (closed) return
+        closed = true
+        try { db.close() } finally { lease.close() }
+    }
 
     /**
      * Writes raw payload bytes to a staged temp file and renames into place.
@@ -544,6 +596,8 @@ internal class TransactionStore(context: Context) : TransactionWriter {
         cursor.use { block(it) }
 
     private companion object {
+        const val EXPORT_COLUMNS = "id, requestDate, responseDate, tookMs, protocol, method, url, hostIp, host, path, scheme, responseTlsVersion, responseCipherSuite, requestPayloadSize, requestContentType, requestHeaders, requestHeadersSize, requestBody, isRequestBodyEncoded, requestRawPath, responseCode, responseMessage, error, responsePayloadSize, responseContentType, responseHeaders, responseHeadersSize, responseBody, isResponseBodyEncoded, responseRawPath, responseImage, graphQlDetected, graphQlOperationName"
+        val EXPORT_TEXT_COLUMNS = setOf("protocol", "method", "url", "hostIp", "host", "path", "scheme", "responseTlsVersion", "responseCipherSuite", "requestContentType", "requestHeaders", "requestBody", "responseMessage", "error", "responseContentType", "responseHeaders", "responseBody", "graphQlOperationName")
         const val LIST_COLUMNS =
             "id, requestDate, tookMs, protocol, method, host, path, scheme, responseCode, " +
                 "requestPayloadSize, responsePayloadSize, error, graphQlDetected, graphQlOperationName"

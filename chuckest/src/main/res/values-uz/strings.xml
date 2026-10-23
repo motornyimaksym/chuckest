@@ -54,4 +54,5 @@
     <string name="chuckest_tab_response">Javob</string>
     <string name="chuckest_url_decoded">Dekodlangan</string>
     <string name="chuckest_url_encoded">Kodlangan</string>
+    <string name="chuckest_export_partial">Qisman eksport: yozuvlar tarixi eksport chegarasidan oshdi</string>
 </resources>

@@ -54,4 +54,5 @@
     <string name="chuckest_tab_response">استجابة</string>
     <string name="chuckest_url_decoded">مفكوك الترميز</string>
     <string name="chuckest_url_encoded">مشفر</string>
+    <string name="chuckest_export_partial">تصدير جزئي: تجاوز سجل الالتقاط حد التصدير</string>
 </resources>

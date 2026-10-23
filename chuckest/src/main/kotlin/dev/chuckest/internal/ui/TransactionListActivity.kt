@@ -77,7 +77,9 @@ internal open class TransactionListActivity : Activity() {
     private lateinit var exportHarBtn: Button
     private lateinit var saveTxtBtn: Button
     private lateinit var saveHarBtn: Button
-    private var pendingSaveContent: String? = null
+    private var pendingSaveFile: java.io.File? = null
+    private var exportBusy = false
+    @Volatile private var destroyed = false
     private var pendingSaveFileName: String = "transactions.log"
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -210,6 +212,7 @@ internal open class TransactionListActivity : Activity() {
         ChuckestRuntime.collector?.let { c -> runCatching { c.dispatcher }.getOrNull() }
 
     override fun onDestroy() {
+        destroyed = true
         mainHandler.removeCallbacks(coalesceRefresh)
         workerHandler?.removeCallbacksAndMessages(null)
         workerThread?.quitSafely()
@@ -233,97 +236,77 @@ internal open class TransactionListActivity : Activity() {
     // multi-transaction export/share/save (selected when any, else all)
     // ------------------------------------------------------------------
 
-    private fun exportTransactions(): List<Transaction> {
-        val st = ensureStore()
-        return if (selection.isEmpty()) st.getAll() else st.getSelected(selection)
-    }
+    private fun exportAsFile(isHar: Boolean) = prepareExport(isHar, save = false)
+    private fun openSaveDocument(isHar: Boolean) = prepareExport(isHar, save = true)
 
-    private fun exportAsFile(isHar: Boolean) {
-        val transactions = exportTransactions()
-        if (transactions.isEmpty()) {
-            Toast.makeText(this, getString(R.string.chuckest_export_empty), Toast.LENGTH_SHORT).show()
-            return
-        }
-        val content =
-            if (isHar) {
-                HarExporter.harJson(transactions, "Chuckest", EXPORT_CREATOR_VERSION)
-            } else {
-                LogExporter.formatList(transactions)
+    private fun prepareExport(isHar: Boolean, save: Boolean) {
+        if (exportBusy) return
+        val ids = if (selection.isEmpty()) null else selection.toList()
+        exportBusy = true
+        setExportEnabled(false)
+        workerHandler?.post {
+            val result = try {
+                TransactionStore(applicationContext).use { st ->
+                    dev.chuckest.internal.export.StreamingExporter.export(
+                        applicationContext, st, if (isHar) dev.chuckest.api.ExportFormat.HAR else dev.chuckest.api.ExportFormat.LOG,
+                        selectedIds = ids, cancelled = { destroyed },
+                    )
+                }
+            } catch (_: Exception) { null }
+            mainHandler.post {
+                exportBusy = false
+                if (destroyed || isFinishing) return@post
+                setExportEnabled(true)
+                if (result == null) {
+                    Toast.makeText(this, R.string.chuckest_export_no_file, Toast.LENGTH_SHORT).show()
+                    return@post
+                }
+                if (result.partial) Toast.makeText(this, R.string.chuckest_export_partial, Toast.LENGTH_LONG).show()
+                if (save) {
+                    pendingSaveFile = result.file
+                    pendingSaveFileName = if (isHar) "transactions.har" else "transactions.log"
+                    val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = if (isHar) "application/json" else "text/plain"
+                        putExtra(Intent.EXTRA_TITLE, pendingSaveFileName)
+                    }
+                    try { startActivityForResult(intent, REQUEST_SAVE_EXPORT) }
+                    catch (_: Exception) { Toast.makeText(this, R.string.chuckest_save_failed, Toast.LENGTH_SHORT).show() }
+                } else {
+                    val intent = ExportShare.shareAsFile(this, result.file, getString(R.string.chuckest_share_title), "Chuckest export", "transactions")
+                    try {
+                        if (intent != null) startActivity(intent)
+                        else Toast.makeText(this, R.string.chuckest_export_no_file, Toast.LENGTH_SHORT).show()
+                    } catch (_: Exception) { Toast.makeText(this, R.string.chuckest_export_no_file, Toast.LENGTH_SHORT).show() }
+                }
             }
-        shareExportFile(content, "transactions", if (isHar) "har" else "txt")
-    }
-
-    private fun shareExportFile(content: String, baseName: String, extension: String) {
-        val file = ExportFiles.writeExport(this, content, baseName, extension)
-        if (file == null) {
-            Toast.makeText(this, getString(R.string.chuckest_export_no_file), Toast.LENGTH_SHORT).show()
-            return
-        }
-        val intent = ExportShare.shareAsFile(
-            this,
-            file,
-            getString(R.string.chuckest_share_title),
-            "Chuckest export",
-            baseName,
-        )
-        if (intent == null) {
-            file.delete()
-            Toast.makeText(this, getString(R.string.chuckest_export_no_file), Toast.LENGTH_SHORT).show()
-        } else {
-            startActivity(intent)
         }
     }
 
-    private fun openSaveDocument(isHar: Boolean) {
-        val transactions = exportTransactions()
-        if (transactions.isEmpty()) {
-            Toast.makeText(this, getString(R.string.chuckest_export_empty), Toast.LENGTH_SHORT).show()
-            return
-        }
-        pendingSaveContent =
-            if (isHar) {
-                HarExporter.harJson(transactions, "Chuckest", EXPORT_CREATOR_VERSION)
-            } else {
-                LogExporter.formatList(transactions)
-            }
-        pendingSaveFileName = if (isHar) "transactions.har" else "transactions.log"
-        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TITLE, pendingSaveFileName)
-        }
-        try {
-            startActivityForResult(intent, REQUEST_SAVE_EXPORT)
-        } catch (t: Throwable) {
-            Toast.makeText(this, getString(R.string.chuckest_save_failed), Toast.LENGTH_SHORT).show()
-        }
+    private fun setExportEnabled(enabled: Boolean) {
+        listOf(exportTxtBtn, exportHarBtn, saveTxtBtn, saveHarBtn).forEach { it.isEnabled = enabled }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != REQUEST_SAVE_EXPORT || resultCode != RESULT_OK) return
         val uri = data?.data
-        val content = pendingSaveContent
-        if (uri == null || content == null) {
-            Toast.makeText(this, getString(R.string.chuckest_save_failed), Toast.LENGTH_SHORT).show()
+        val file = pendingSaveFile
+        if (uri == null || file == null) {
+            Toast.makeText(this, R.string.chuckest_save_failed, Toast.LENGTH_SHORT).show()
             return
         }
-        val ok = try {
-            val stream = contentResolver.openOutputStream(uri)
-            if (stream == null) {
-                false
-            } else {
-                stream.use { it.write(content.toByteArray()) }
+        workerHandler?.post {
+            val ok = try {
+                require(file.length() <= ExportFiles.MAX_EXPORT_BYTES)
+                val output = contentResolver.openOutputStream(uri) ?: error("No output stream")
+                output.use { out -> file.inputStream().use { it.copyTo(out, 8192) } }
                 true
+            } catch (_: Exception) { false }
+            mainHandler.post {
+                if (!destroyed) Toast.makeText(this, if (ok) R.string.chuckest_file_saved else R.string.chuckest_save_failed, Toast.LENGTH_SHORT).show()
             }
-        } catch (t: Throwable) {
-            false
         }
-        Toast.makeText(
-            this,
-            getString(if (ok) R.string.chuckest_file_saved else R.string.chuckest_save_failed),
-            Toast.LENGTH_SHORT,
-        ).show()
     }
 
     /**
@@ -444,9 +427,10 @@ internal open class TransactionListActivity : Activity() {
         updateActionButtons()
         workerHandler?.post {
             // Frozen snapshot: captures committed meanwhile are untouched.
-            val st = ensureStore()
-            st.deleteSelected(ids)
-            mainHandler.post { refresh() }
+            try { ensureStore().deleteSelected(ids) } catch (_: Exception) {
+                mainHandler.post { if (!destroyed) Toast.makeText(this, R.string.chuckest_list_error, Toast.LENGTH_SHORT).show() }
+            }
+            mainHandler.post { if (!destroyed) refresh() }
         }
     }
 
@@ -455,9 +439,10 @@ internal open class TransactionListActivity : Activity() {
         adapter.setSelection(selection)
         updateActionButtons()
         workerHandler?.post {
-            val st = ensureStore()
-            st.deleteAll()
-            mainHandler.post { refresh() }
+            try { ensureStore().deleteAll() } catch (_: Exception) {
+                mainHandler.post { if (!destroyed) Toast.makeText(this, R.string.chuckest_list_error, Toast.LENGTH_SHORT).show() }
+            }
+            mainHandler.post { if (!destroyed) refresh() }
         }
     }
 

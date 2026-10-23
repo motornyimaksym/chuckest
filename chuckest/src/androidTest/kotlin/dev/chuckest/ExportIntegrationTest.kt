@@ -72,7 +72,7 @@ class ExportIntegrationTest {
     private fun waitFor(path: String, timeoutMs: Long = TIMEOUT_MS) {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
-            val db = context.openOrCreateDatabase(InspectorDatabase.DATABASE_NAME, Context.MODE_PRIVATE, null)
+            val db = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(dev.chuckest.internal.storage.StoragePaths.database(context), null)
             try {
                 val count = db.rawQuery("SELECT COUNT(*) FROM transactions WHERE path = ?", arrayOf(path)).use {
                     if (it.moveToFirst()) it.getInt(0) else 0
@@ -192,7 +192,7 @@ class ExportIntegrationTest {
     }
 
     private fun rowRequestDate(path: String): Long {
-        val db = context.openOrCreateDatabase(InspectorDatabase.DATABASE_NAME, Context.MODE_PRIVATE, null)
+        val db = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(dev.chuckest.internal.storage.StoragePaths.database(context), null)
         try {
             return db.rawQuery("SELECT requestDate FROM transactions WHERE path = ?", arrayOf(path)).use {
                 if (it.moveToFirst()) it.getLong(0) else 0L
@@ -203,12 +203,12 @@ class ExportIntegrationTest {
     }
 
     private fun resetStorage() {
-        val dbFile = context.getDatabasePath(InspectorDatabase.DATABASE_NAME)
+        val dbFile = dev.chuckest.internal.storage.StoragePaths.database(context)
         dbFile.delete()
         File(dbFile.parentFile, "${InspectorDatabase.DATABASE_NAME}-journal").delete()
         File(dbFile.parentFile, "${InspectorDatabase.DATABASE_NAME}-wal").delete()
         File(dbFile.parentFile, "${InspectorDatabase.DATABASE_NAME}-shm").delete()
-        File(context.filesDir, InspectorDatabase.PAYLOAD_DIR_NAME).listFiles()?.forEach { it.delete() }
+        dev.chuckest.internal.storage.StoragePaths.payloads(context).listFiles()?.forEach { it.delete() }
         File(context.cacheDir, "chuckest_exports").deleteRecursively()
     }
 

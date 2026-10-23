@@ -11,7 +11,7 @@ import dev.chuckest.api.RetentionManager
  * period at most every 2 hours;
  * - cleanup is due only when `now - lastCleanup > frequency` (strict `>`);
  * - when no last-cleanup timestamp is persisted, the first call after a
- * process start treats "now" as the last cleanup (the first capture never
+ * process start treats "now" as the last cleanup (the initial baseline is persisted immediately; the first capture never
  * deletes); the persisted timestamp survives restarts;
  * - `FOREVER` performs no age-based deletion at all.
  *
@@ -31,14 +31,20 @@ internal class RetentionMaintenance(
         if (period == RetentionManager.Period.ONE_HOUR) CLEANUP_ONE_HOUR else CLEANUP_OTHER
     private val lock = Any()
     private var lastCleanupMillis: Long = 0L
+    private var initialized = false
 
     /** Checks the throttle and runs one cleanup pass; safe from any thread. */
     fun doMaintenance() {
         if (periodMillis <= 0L) return
         synchronized(lock) {
             val nowMs = now()
-            if (lastCleanupMillis == 0L) {
-                lastCleanupMillis = lastCleanup.load(nowMs)
+            if (!initialized) {
+                initialized = true
+                lastCleanupMillis = lastCleanup.load(Long.MIN_VALUE)
+                if (lastCleanupMillis == Long.MIN_VALUE || lastCleanupMillis > nowMs) {
+                    lastCleanupMillis = nowMs
+                    lastCleanup.save(nowMs)
+                }
             }
             if (nowMs - lastCleanupMillis <= cleanupFrequencyMillis) return
             deleteBefore(nowMs - periodMillis)

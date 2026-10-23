@@ -52,12 +52,12 @@ internal class CollectorDispatcher(
     private val retention: RetentionMaintenance,
     private val postOnMain: (Runnable) -> Unit,
     executor: Executor,
+    private val idSequence: AtomicLong = AtomicLong(writer.maxId()),
 ) {
     private val executor = executor
     private val droppedEvents = AtomicLong(0)
     private val captureFailures = AtomicLong(0)
     private val listeners = CopyOnWriteArraySet<TransactionListener>()
-    private val idSequence: AtomicLong = AtomicLong(writer.maxId())
     @Volatile private var closed = false
 
     /**

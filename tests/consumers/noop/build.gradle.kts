@@ -15,10 +15,13 @@ android {
     }
 }
 
+val publicationVersion = providers.gradleProperty("consumerVersion").orElse(
+    rootProject.file("../../gradle.properties").readLines().first { it.startsWith("VERSION_NAME=") }.substringAfter('='))
+
 dependencies {
     // NOOP profile: the inert published artifact, resolved from the local
     // Maven repository. The identical public facade must compile and behave
     // side-effect-free without the real inspector classes on the classpath.
-    api("io.github.motornyimaksym:chuckest-no-op:0.1.0")
+    api("io.github.motornyimaksym:chuckest-no-op:${publicationVersion.get()}")
     testImplementation("junit:junit:4.13.2")
 }

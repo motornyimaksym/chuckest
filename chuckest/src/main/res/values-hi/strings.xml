@@ -54,4 +54,5 @@
     <string name="chuckest_tab_response">प्रतिक्रिया</string>
     <string name="chuckest_url_decoded">डिकोडेड</string>
     <string name="chuckest_url_encoded">एन्कोडेड</string>
+    <string name="chuckest_export_partial">आंशिक निर्यात: कैप्चर इतिहास निर्यात सीमा से अधिक है</string>
 </resources>

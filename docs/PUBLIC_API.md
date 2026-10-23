@@ -36,7 +36,7 @@ Construction: `ChuckestInterceptor(context)` (documented defaults) or
 | `collector(ChuckestCollector)` | Store/notify via a given collector instead of the default. |
 | `maxContentLength(Long)` | Captured bytes per body; `0` = metadata only, negative fails fast (`IllegalArgumentException`). Default `DEFAULT_MAX_CONTENT_LENGTH = 250_000`. |
 | `redactHeaders(Iterable<String>)` / `redactHeaders(vararg String)` | Header names redacted in persistence/UI/export (case-insensitive; stored value becomes `**`). Network headers are never mutated. |
-| `alwaysReadResponseBody(Boolean)` | Opt-in bounded drain of finite response bodies after the caller finishes or the body closes. Default `false`. |
+| `alwaysReadResponseBody(Boolean)` | Opt-in drain on close, limited to 1 MiB and 100 ms (or the earlier caller deadline). Default `false`; reaching a budget marks the preview partial and may prevent connection reuse. |
 | `addBodyDecoder(BodyDecoder)` | Custom display decoder, run in registration order (see Extension contracts). |
 | `addContentEncodingDecoder(ContentEncodingDecoder)` | Explicit content-encoding decompressor registration; no auto-discovery. |
 | `skipPaths(vararg String)` | Skip when the encoded path exactly matches a normalized entry. |
@@ -58,7 +58,7 @@ capture artifacts (F018, F019).
 | --- | --- |
 | `constructor(context, showNotification = true, retentionPeriod = ONE_WEEK)` | No capture side effects at construction. |
 | `var showNotification: Boolean` | Visibility switch for the HTTP activity notification. |
-| `fun writeTransactions(context, startTimestamp: Long?, exportFormat: ExportFormat = LOG): Uri?` | **Blocking** disk export of transactions with request date `>= startTimestamp` (`null` = all). Returns the exported content `Uri`, or `null` when no transactions match or the export failed. Call from a background thread, never the main thread. |
+| `fun writeTransactions(context, startTimestamp: Long?, exportFormat: ExportFormat = LOG): Uri?` | **Blocking** disk export of transactions with request date `>= startTimestamp` (`null` = all). Returns the exported content `Uri`, or `null` when no transactions match or the export failed. Exports are streamed with a 500-row/8-MiB budget; a partial file is explicitly marked in text or HAR metadata. Call from a background thread, never the main thread. |
 
 ### `BodyDecoder` (interface)
 

@@ -11,7 +11,12 @@ plugins {
     alias(libs.plugins.kotlin.android) apply false
 }
 
+// Deterministic archives are used by the verified-artifact publishing pipeline.
 allprojects {
+    tasks.withType<AbstractArchiveTask>().configureEach {
+        isPreserveFileTimestamps = false
+        isReproducibleFileOrder = true
+    }
     group = rootProject.providers.gradleProperty("GROUP").get()
     version = rootProject.providers.gradleProperty("VERSION_NAME").get()
 }
@@ -26,25 +31,11 @@ subprojects {
         }
     }
     plugins.withId("maven-publish") {
-        apply(plugin = "signing")
         extensions.configure<PublishingExtension> {
             repositories {
                 maven {
                     name = "Local"
                     url = rootProject.layout.buildDirectory.dir("repository").get().asFile.toURI()
-                }
-                // Maven Central (Sonatype portal). Credentials come from
-                // gradle.properties (mavenCentralUsername/mavenCentralPassword)
-                // or MAVEN_CENTRAL_USERNAME/MAVEN_CENTRAL_PASSWORD env vars.
-                mavenCentral {
-                    credentials {
-                        username = providers.gradleProperty("mavenCentralUsername").orNull
-                            ?: providers.environmentVariable("MAVEN_CENTRAL_USERNAME").orNull
-                            ?: ""
-                        password = providers.gradleProperty("mavenCentralPassword").orNull
-                            ?: providers.environmentVariable("MAVEN_CENTRAL_PASSWORD").orNull
-                            ?: ""
-                    }
                 }
             }
         }
@@ -92,22 +83,6 @@ subprojects {
                             }
                         }
                     }
-                }
-            }
-            // Sign only when PGP credentials exist; publishing to the local
-            // repository remains keyless (evidence/CI), while Maven Central
-            // uploads require SIGNING_KEY/SIGNING_PASSWORD (or the classic
-            // signing.keyId/signing.secretKeyRingFile/signing.password props).
-            val signingKey = providers.environmentVariable("SIGNING_KEY").orNull
-                ?: providers.gradleProperty("signing.key").orNull
-            if (!signingKey.isNullOrBlank()) {
-                extensions.configure<SigningExtension> {
-                    val publishing = extensions.getByType<PublishingExtension>()
-                    val password = providers.environmentVariable("SIGNING_PASSWORD").orNull
-                        ?: providers.gradleProperty("signing.password").orNull
-                        ?: ""
-                    useInMemoryPgpKeys(signingKey, password)
-                    sign(publishing.publications)
                 }
             }
         }

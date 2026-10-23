@@ -188,7 +188,7 @@ class ImagePreviewTest {
             val deadline = System.currentTimeMillis() + TIMEOUT_MS
             var last = "no row yet"
             while (System.currentTimeMillis() < deadline) {
-                val db = context.openOrCreateDatabase(InspectorDatabase.DATABASE_NAME, Context.MODE_PRIVATE, null)
+                val db = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(dev.chuckest.internal.storage.StoragePaths.database(context), null)
                 try {
                     last = db.rawQuery(
                         "SELECT responseImage, isResponseBodyEncoded FROM transactions WHERE path = ?",
@@ -215,7 +215,7 @@ class ImagePreviewTest {
     }
 
     private fun readImageRow(path: String): Triple<ByteArray, String?, Int>? {
-        val db = context.openOrCreateDatabase(InspectorDatabase.DATABASE_NAME, Context.MODE_PRIVATE, null)
+        val db = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(dev.chuckest.internal.storage.StoragePaths.database(context), null)
         try {
             db.rawQuery(
                 "SELECT responseImage, responseBody, isResponseBodyEncoded FROM transactions WHERE path = ?",
@@ -244,11 +244,11 @@ class ImagePreviewTest {
     }
 
     private fun resetStorage() {
-        val dbFile = context.getDatabasePath(InspectorDatabase.DATABASE_NAME)
+        val dbFile = dev.chuckest.internal.storage.StoragePaths.database(context)
         dbFile.delete()
         File(dbFile.parentFile, "${InspectorDatabase.DATABASE_NAME}-journal").delete()
         File(dbFile.parentFile, "${InspectorDatabase.DATABASE_NAME}-wal").delete()
         File(dbFile.parentFile, "${InspectorDatabase.DATABASE_NAME}-shm").delete()
-        File(context.filesDir, InspectorDatabase.PAYLOAD_DIR_NAME).listFiles()?.forEach { it.delete() }
+        dev.chuckest.internal.storage.StoragePaths.payloads(context).listFiles()?.forEach { it.delete() }
     }
 }

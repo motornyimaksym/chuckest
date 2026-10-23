@@ -48,10 +48,16 @@ def main(argv=None) -> int:
     root = args.root.resolve()
     sha = git_commit(root, require_clean=True)
 
+    props = dict(line.split("=", 1) for line in (root / "gradle.properties").read_text().splitlines() if "=" in line and not line.startswith("#"))
+    prefix = "build/repository/" + props["GROUP"].replace(".", "/")
+    version = props["VERSION_NAME"]
+    full_aar = f"{prefix}/chuckest/{version}/chuckest-{version}.aar"
+    noop_aar = f"{prefix}/chuckest-no-op/{version}/chuckest-no-op-{version}.aar"
+
     # 1) Published-API parity (full == no-op) must pass and be the same run
     #    that produced the attached JSON.
     parity = subprocess.run(
-        ["python3", "scripts/check_public_api.py", FULL_AAR, NOOP_AAR,
+        ["python3", "scripts/check_public_api.py", full_aar, noop_aar,
          "--output", PARITY_JSON],
         cwd=root, capture_output=True, text=True,
     )

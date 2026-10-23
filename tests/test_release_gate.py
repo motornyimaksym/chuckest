@@ -79,12 +79,7 @@ class EvidenceTests(unittest.TestCase):
             k: True for k in ("no_full_dependency", "no_brotli_dependency", "no_manifest_components",
                              "no_disk_writes", "no_notification", "network_equivalence", "r8_consumer")})
         self.receipt("noop", [noop, *raw])
-        samples = self.text("reports/performance/samples.csv", "scenario,bytes\nlarge_response,10\n")
-        perf = self.structured("performance", [samples], cases=[
-            {"id": key, "metric": "peak_bytes", "unit": "bytes", "samples": 3, "value": 10,
-             "limit": 20, "budget_reference": "docs/PERFORMANCE.md"}
-            for key in ("large_request", "large_response", "compressed_expansion", "concurrency", "db_retention")])
-        self.receipt("performance", [perf, samples])
+        self.prepare_performance()
         graph_paths = []
         base = [
             {"group": "com.squareup.okhttp3", "name": "okhttp", "version": "4.12.0"},
@@ -115,6 +110,54 @@ class EvidenceTests(unittest.TestCase):
                 out.writestr("Example.kt", "class Example")
             published += [pom, prefix + ".aar", prefix + "-sources.jar"]
         self.receipt("publication", published)
+
+    def prepare_performance(self):
+        from run_performance import PROFILES as BENCHMARK_PROFILES, BUDGETS, summarize
+        raw_paths = {}
+        for profile in BENCHMARK_PROFILES:
+            prefix = "reports/performance/" + profile
+            xml = self.text(prefix + "/junit.xml", '<testsuite tests="1"><testcase classname="dev.chuckest.benchmark.PerformanceDeviceTest" name="measureMatchedWorkloads"/></testsuite>')
+            apk = prefix + "/benchmark.apk"
+            with zipfile.ZipFile(self.root / apk, "w") as out:
+                out.writestr("classes.dex", "synthetic format fixture")
+            case = dict(elapsed_ms=100.0, cpu_ms=20, java_heap_peak_bytes=1024, java_heap_delta_bytes=100,
+                        native_heap_peak_bytes=1024, native_heap_delta_bytes=100, captured_request_bytes=250000,
+                        captured_response_bytes=250000, decoded_response_bytes=250000, max_call_ms=10, transferred_bytes=1024)
+            report = dict(schema_version=1, kind="android-performance-raw", measurement="android-device", source_commit=SHA,
+                          profile=profile, source_dirty=False, build_type="release", api=35, device="synthetic-validator-fixture",
+                          startup_ms=[10, 11, 12], samples_per_case=3, warmups=1,
+                          apk_bytes=(self.root / apk).stat().st_size, apk_sha256=digest(self.root / apk), report_paths=[xml, apk],
+                          cases={key: [dict(case, requests=100 if key == "concurrency" else 1) for _ in range(3)] for key in BUDGETS})
+            raw_paths[profile] = self.json(prefix + ".json", report)
+        summary = summarize(self.root, raw_paths, SHA)
+        name = self.json("reports/performance.json", summary)
+        names = [name, *summary["report_paths"]]
+        self.receipt("performance", names)
+        return names
+
+    def test_modeled_performance_can_never_satisfy_release(self):
+        raw = self.json("reports/model.json", {"measurement": "host-model"})
+        report = self.structured("performance", [raw], cases=[])
+        with self.assertRaises(GateError):
+            validate_reports("performance", self.root, [report, raw], SHA)
+
+    def test_changed_measured_sample_is_not_hidden_by_a_green_summary(self):
+        names = self.prepare_performance()
+        path = self.root / "reports/performance/core.json"
+        value = json.loads(path.read_text())
+        value["cases"]["large_request"][0]["captured_request_bytes"] = 999999
+        write_json(path, value)
+        with self.assertRaises(GateError):
+            validate_reports("performance", self.root, names, SHA)
+
+    def test_dirty_or_unmatched_benchmarks_do_not_pass(self):
+        names = self.prepare_performance()
+        path = self.root / "reports/performance/full.json"
+        value = json.loads(path.read_text())
+        value["source_dirty"] = True
+        write_json(path, value)
+        with self.assertRaises(GateError):
+            validate_reports("performance", self.root, names, SHA)
 
     def test_complete_concrete_evidence_aggregates_and_revalidates(self):
         self.prepare_all()

@@ -824,7 +824,7 @@ class TransactionDetailsUiTest {
 
     /** Inserts a completed GET row with a decoded PNG in responseImage (F035 image). */
     private fun insertImageRow(id: Long, png: ByteArray) {
-        val db = context.openOrCreateDatabase(DB_NAME, Context.MODE_PRIVATE, null)
+        val db = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(File(context.noBackupFilesDir, "chuckest/$DB_NAME").apply { parentFile!!.mkdirs() }, null)
         try {
             val stmt = db.compileStatement(
                 "INSERT INTO transactions (id, requestDate, responseDate, tookMs, protocol, " +
@@ -865,7 +865,7 @@ class TransactionDetailsUiTest {
     }
 
     private fun deleteRowById(id: Long) {
-        val db = context.openOrCreateDatabase(DB_NAME, Context.MODE_PRIVATE, null)
+        val db = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(File(context.noBackupFilesDir, "chuckest/$DB_NAME").apply { parentFile!!.mkdirs() }, null)
         try {
             db.delete("transactions", "id = ?", arrayOf(id.toString()))
         } finally {
@@ -874,7 +874,7 @@ class TransactionDetailsUiTest {
     }
 
     private fun resetStorage() {
-        val dbFile = context.getDatabasePath(DB_NAME)
+        val dbFile = File(context.noBackupFilesDir, "chuckest/$DB_NAME")
         // Main file plus every auxiliary file: a leftover WAL (committed
         // pages) would be replayed onto a freshly created main file and
         // resurrect the previous test's schema (orphan -wal + empty main db
@@ -883,7 +883,7 @@ class TransactionDetailsUiTest {
         File(dbFile.parentFile, "$DB_NAME-journal").delete()
         File(dbFile.parentFile, "$DB_NAME-wal").delete()
         File(dbFile.parentFile, "$DB_NAME-shm").delete()
-        File(context.filesDir, PAYLOAD_DIR).listFiles()?.forEach { it.delete() }
+        File(context.noBackupFilesDir, "chuckest/$PAYLOAD_DIR").listFiles()?.forEach { it.delete() }
     }
 
     // ------------------------------------------------------------------
@@ -1028,7 +1028,7 @@ class TransactionDetailsUiTest {
     }
 
     private fun rowCount(where: String, vararg args: String): Int {
-        val db = context.openOrCreateDatabase(DB_NAME, Context.MODE_PRIVATE, null)
+        val db = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(File(context.noBackupFilesDir, "chuckest/$DB_NAME").apply { parentFile!!.mkdirs() }, null)
         try {
             db.rawQuery("SELECT COUNT(*) FROM transactions WHERE $where", args).use {
                 return if (it.moveToFirst()) it.getInt(0) else 0
@@ -1043,7 +1043,7 @@ class TransactionDetailsUiTest {
     private fun rowIdFor(path: String): Long = rowIdByPathLike(path)
 
     private fun rowIdByPathLike(marker: String): Long {
-        val db = context.openOrCreateDatabase(DB_NAME, Context.MODE_PRIVATE, null)
+        val db = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(File(context.noBackupFilesDir, "chuckest/$DB_NAME").apply { parentFile!!.mkdirs() }, null)
         try {
             val id: Long? = db.rawQuery(
                 "SELECT id FROM transactions WHERE path LIKE ? ORDER BY id LIMIT 1",

@@ -65,4 +65,5 @@
     <string name="chuckest_http_notification_title">HTTP transactions</string>
     <string name="chuckest_shortcut_label">Chuckest</string>
     <string name="chuckest_clear">Clear</string>
+    <string name="chuckest_export_partial">Partial export: capture history exceeds the export budget</string>
 </resources>

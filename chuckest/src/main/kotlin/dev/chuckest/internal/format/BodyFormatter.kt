@@ -110,6 +110,7 @@ internal object BodyFormatter {
         val parser = JsonPrettyParser(body)
         val pretty = try {
             parser.parseValue(depth = 0)
+            parser.result()
         } catch (e: JsonFormatException) {
             return body
         }
@@ -125,6 +126,19 @@ internal object BodyFormatter {
 
     private class JsonPrettyParser(private val s: String) {
         private var i = 0
+        private val out = StringBuilder()
+
+        fun result(): String = out.toString()
+
+        private fun emit(text: String) {
+            if (text.length > MAX_FORMATTED_OUTPUT - out.length) throw JsonFormatException("output limit")
+            out.append(text)
+        }
+
+        private fun newline(depth: Int) {
+            emit("\n")
+            emit(INDENT.repeat(depth))
+        }
 
         fun atEnd() = i >= s.length
 
@@ -140,17 +154,17 @@ internal object BodyFormatter {
             return s[i]
         }
 
-        fun parseValue(depth: Int): String {
+        fun parseValue(depth: Int) {
             skipWhitespace()
             if (i >= s.length) throw JsonFormatException("unexpected end")
-            return when (val c = s[i]) {
-                '{' -> parseObject(depth)
-                '[' -> parseArray(depth)
-                '"' -> parseStringToken()
-                't' -> literal("true")
-                'f' -> literal("false")
-                'n' -> literal("null")
-                else -> parseNumberToken()
+            when (s[i]) {
+                '{' -> parseContainer(depth, true)
+                '[' -> parseContainer(depth, false)
+                '"' -> emit(parseStringToken())
+                't' -> emit(literal("true"))
+                'f' -> emit(literal("false"))
+                'n' -> emit(literal("null"))
+                else -> emit(parseNumberToken())
             }
         }
 
@@ -160,56 +174,31 @@ internal object BodyFormatter {
             return word
         }
 
-        private fun parseObject(depth: Int): String {
+        private fun parseContainer(depth: Int, objectValue: Boolean) {
             if (depth >= MAX_JSON_DEPTH) throw JsonFormatException("depth limit")
-            i++ // '{'
+            val close = if (objectValue) '}' else ']'
+            emit(if (objectValue) "{" else "[")
+            i++
             skipWhitespace()
-            if (i < s.length && s[i] == '}') {
-                i++
-                return "{}"
-            }
-            val innerIndent = INDENT.repeat(depth + 1)
-            val closeIndent = INDENT.repeat(depth)
-            val sb = StringBuilder("{\n")
+            if (i < s.length && s[i] == close) { i++; emit(close.toString()); return }
+            newline(depth + 1)
             while (true) {
-                skipWhitespace()
-                if (i >= s.length || s[i] != '"') throw JsonFormatException("expected key")
-                val key = parseStringToken()
-                skipWhitespace()
-                if (i >= s.length || s[i] != ':') throw JsonFormatException("expected : after key")
-                i++
-                sb.append(innerIndent).append(key).append(": ")
-                sb.append(parseValue(depth + 1))
-                skipWhitespace()
-                if (i >= s.length) throw JsonFormatException("unexpected end in object")
-                when (s[i]) {
-                    ',' -> { i++; sb.append(',').append('\n') }
-                    '}' -> { i++; sb.append('\n').append(closeIndent).append("}"); return sb.toString() }
-                    else -> throw JsonFormatException("expected , or }")
+                if (objectValue) {
+                    skipWhitespace()
+                    if (i >= s.length || s[i] != '"') throw JsonFormatException("expected key")
+                    emit(parseStringToken())
+                    skipWhitespace()
+                    if (i >= s.length || s[i] != ':') throw JsonFormatException("expected colon")
+                    i++
+                    emit(": ")
                 }
-            }
-        }
-
-        private fun parseArray(depth: Int): String {
-            if (depth >= MAX_JSON_DEPTH) throw JsonFormatException("depth limit")
-            i++ // '['
-            skipWhitespace()
-            if (i < s.length && s[i] == ']') {
-                i++
-                return "[]"
-            }
-            val innerIndent = INDENT.repeat(depth + 1)
-            val closeIndent = INDENT.repeat(depth)
-            val sb = StringBuilder("[\n")
-            while (true) {
-                sb.append(innerIndent)
-                sb.append(parseValue(depth + 1))
+                parseValue(depth + 1)
                 skipWhitespace()
-                if (i >= s.length) throw JsonFormatException("unexpected end in array")
+                if (i >= s.length) throw JsonFormatException("unexpected end")
                 when (s[i]) {
-                    ',' -> { i++; sb.append(',').append('\n') }
-                    ']' -> { i++; sb.append('\n').append(closeIndent).append("]"); return sb.toString() }
-                    else -> throw JsonFormatException("expected , or ]")
+                    ',' -> { i++; emit(","); newline(depth + 1) }
+                    close -> { i++; newline(depth); emit(close.toString()); return }
+                    else -> throw JsonFormatException("expected comma or closing delimiter")
                 }
             }
         }

@@ -334,9 +334,9 @@ class ResponseCaptureTest {
         val result = capture.result()
         assertEquals(0L, result.observedBytes)
         assertEquals(0, result.rawBytes.size)
-        assertEquals("", result.bodyText)
+        assertEquals(RequestCapture.TRUNCATION_MARKER, result.bodyText)
         assertFalse(result.isEncoded)
-        assertFalse(result.truncated)
+        assertTrue(result.truncated)
     }
 
     @Test
@@ -374,8 +374,8 @@ class ResponseCaptureTest {
         assertEquals(8L, result.observedBytes)
         // The preview mirrors everything the stream emitted through the tee
         // (the 8-byte over-read), not just the 2 bytes the caller consumed.
-        assertEquals("01234567", result.bodyText)
-        assertFalse(result.truncated)
+        assertEquals("01234567" + RequestCapture.TRUNCATION_MARKER, result.bodyText)
+        assertTrue(result.truncated)
     }
 
     @Test
@@ -391,8 +391,8 @@ class ResponseCaptureTest {
         assertEquals(1, finalizations)
         val result = capture.result()
         assertEquals(3L, result.observedBytes)
-        assertEquals("abc", result.bodyText)
-        assertFalse(result.truncated)
+        assertEquals("abc" + RequestCapture.TRUNCATION_MARKER, result.bodyText)
+        assertTrue(result.truncated)
     }
 
     @Test
@@ -421,7 +421,7 @@ class ResponseCaptureTest {
         assertEquals(1, finalizations)
         val result = capture.result()
         assertEquals(0L, result.observedBytes)
-        assertEquals("", result.bodyText)
+        assertEquals(RequestCapture.TRUNCATION_MARKER, result.bodyText)
     }
 
     @Test
@@ -436,7 +436,7 @@ class ResponseCaptureTest {
         assertEquals(1, finalizations)
         val result = capture.result()
         assertEquals(3L, result.observedBytes)
-        assertEquals("abc", result.bodyText)
+        assertEquals("abc" + RequestCapture.TRUNCATION_MARKER, result.bodyText)
     }
 
     @Test
@@ -585,7 +585,7 @@ class ResponseCaptureTest {
         assertArrayEquals(data, callerBytes)
         val tx = interceptor.metadataRecorder.lastBuiltTransaction!!
         assertTrue("binary body must be flagged encoded", tx.isResponseBodyEncoded)
-        assertEquals("", tx.responseBody)
+        assertEquals(RequestCapture.TRUNCATION_MARKER, tx.responseBody)
         assertEquals(600_000L, tx.responsePayloadSize)
     }
 

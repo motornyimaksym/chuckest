@@ -41,9 +41,6 @@ public class ChuckestCollector
         private val appContext: Context = context.applicationContext ?: context
         internal val retentionPeriod: RetentionManager.Period = retentionPeriod
 
-        /** Export reads share one lazily-created store connection. */
-        private var exportStore: TransactionStore? = null
-
         /** notification controller (buffer, channel, clear action). */
         private val notificationController: dev.chuckest.internal.notification.NotificationController by lazy {
             dev.chuckest.internal.notification.NotificationController(appContext)
@@ -61,9 +58,10 @@ public class ChuckestCollector
          * event so construction has no capture side effects .
          */
         internal val dispatcher: CollectorDispatcher by lazy {
-            val store: TransactionWriter = TransactionStore(appContext)
+            val store = TransactionStore(appContext)
             CollectorDispatcher(
                 writer = store,
+                idSequence = store.logicalIds,
                 retention = RetentionMaintenance(
                     period = retentionPeriod,
                     now = { System.currentTimeMillis() },
@@ -84,7 +82,7 @@ public class ChuckestCollector
          */
         internal fun onRequestSent(transaction: Transaction): Long {
             val id = dispatcher.onRequestSent(transaction)
-            if (showNotification && id != 0L) {
+            if (showNotification && id > 0L) {
                 runCatching { notificationController.show(transaction.copy(id = id)) }
             }
             return id
@@ -137,8 +135,6 @@ public class ChuckestCollector
          */
         public fun close(): Unit {
             dispatcher.close()
-            exportStore?.close()
-            exportStore = null
         }
 
         /**
@@ -158,31 +154,15 @@ public class ChuckestCollector
             startTimestamp: Long?,
             exportFormat: ExportFormat = ExportFormat.LOG,
         ): Uri? {
-            val appContext = context.applicationContext
-            val store = exportStore ?: TransactionStore(appContext).also { exportStore = it }
-            val transactions =
-                if (startTimestamp == null) {
-                    store.getAll()
-                } else {
-                    store.getAfterTimestamp(startTimestamp)
+            return try {
+                val application = context.applicationContext ?: context
+                TransactionStore(application).use { store ->
+                    val result = dev.chuckest.internal.export.StreamingExporter.export(application, store, exportFormat, startTimestamp)
+                        ?: return null
+                    ExportShare.uriFor(application, result.file).also { if (it == null) result.file.delete() }
                 }
-            if (transactions.isEmpty()) return null
-
-            val har = exportFormat == ExportFormat.HAR
-            val content =
-                if (har) {
-                    HarExporter.harJson(transactions, "Chuckest", EXPORT_CREATOR_VERSION)
-                } else {
-                    LogExporter.formatList(transactions)
-                }
-            val file = ExportFiles.writeExport(
-                appContext,
-                content,
-                "api_transactions",
-                extension = if (har) "har" else "log",
-            ) ?: return null
-            val uri = ExportShare.uriFor(appContext, file)
-            if (uri == null) file.delete()
-            return uri
+            } catch (_: Exception) {
+                null
+            }
         }
     }

@@ -54,4 +54,5 @@
     <string name="chuckest_tab_response">レスポンス</string>
     <string name="chuckest_url_decoded">デコード表示</string>
     <string name="chuckest_url_encoded">エンコード表示</string>
+    <string name="chuckest_export_partial">一部のみエクスポート: キャプチャ履歴がエクスポート上限を超えています</string>
 </resources>

@@ -1,0 +1,188 @@
+name: Publish release artifacts
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [release]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: central-release
+  cancel-in-progress: false
+
+jobs:
+  authorize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      source-sha: ${{ steps.merge.outputs.source-sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Require a merged PR into release
+        id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            python3 scripts/release_context.py --verification-only
+          else
+            python3 scripts/release_context.py
+          fi
+      - run: python3 scripts/release_gate.py --preflight
+
+  build:
+    needs: authorize
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  devices:
+    needs: authorize
+    uses: ./.github/workflows/android-device-tests.yml
+    with:
+      suite: min-and-modern
+    permissions:
+      contents: read
+
+  performance:
+    needs: authorize
+    uses: ./.github/workflows/performance.yml
+    permissions:
+      contents: read
+
+  gate:
+    needs: [authorize, build, devices, performance]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.authorize.outputs.source-sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          cache-provider: basic
+          validate-wrappers: true
+      - name: Download device evidence from this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: device-api-*-${{ github.run_id }}-${{ github.run_attempt }}
+          path: reports/
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Download measured performance from this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: measured-performance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: reports/
+          digest-mismatch: error
+      - name: Rebuild and verify exact source without publishing
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+          ./gradlew --no-daemon --stacktrace \
+            :chuckest:testDebugUnitTest :chuckest-no-op:testReleaseUnitTest :chuckest-brotli:testDebugUnitTest \
+            verifyRuntimeDependencies verifyPublicApiParity verifyNoopIsolation \
+            :chuckest:publishReleasePublicationToLocalRepository \
+            :chuckest-no-op:publishReleasePublicationToLocalRepository \
+            :chuckest-brotli:publishReleasePublicationToLocalRepository
+          ./gradlew --no-daemon -p tests/consumers :full:testDebugUnitTest :noop:testDebugUnitTest
+          ./gradlew --no-daemon -p tests/consumers -PconsumerKotlinVersion=2.2.21 :full:testDebugUnitTest :noop:testDebugUnitTest
+          ./gradlew --no-daemon -ParchivedDeviceCoverage=true :chuckest:jacocoCoreReport :chuckest:jacocoCriticalReport
+          python3 scripts/record_release_checks.py build
+          python3 scripts/record_release_checks.py gate
+          python3 scripts/collect_release_evidence.py
+          python3 scripts/release_gate.py
+      - name: Preserve verified artifacts and raw evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verified-central-inputs-${{ github.run_id }}-${{ github.run_attempt }}
+          include-hidden-files: true
+          path: |
+            build/repository/
+            build/reports/dependencies/
+            reports/
+            chuckest/build/reports/coverage/
+            chuckest/build/test-results/
+            chuckest-no-op/build/test-results/
+            chuckest-brotli/build/test-results/
+            tests/consumers/full/build/test-results/
+            tests/consumers/noop/build/test-results/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/release'
+    needs: [authorize, gate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.authorize.outputs.source-sha }}
+          persist-credentials: false
+      - name: Download only gate-approved inputs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified-central-inputs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .
+          digest-mismatch: error
+      - name: Revalidate gate and sign exact verified artifacts
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          python3 scripts/release_gate.py
+          python3 scripts/publish_central.py prepare
+      - name: Upload, validate and publish on Central Portal
+        env:
+          CHUCKEST_MERGED_RELEASE_SHA: ${{ needs.authorize.outputs.source-sha }}
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+        run: python3 scripts/publish_central.py publish --execute
+      - name: Preserve deployment provenance
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: central-deployment-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            dist/central-bundle.json
+            reports/central-deployment.json
+          if-no-files-found: warn
+          retention-days: 30
+
+  validate-bundle:
+    if: github.event_name == 'workflow_dispatch'
+    needs: [authorize, gate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.authorize.outputs.source-sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified-central-inputs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .
+          digest-mismatch: error
+      - name: Prepare and inspect an unsigned validation bundle without network publication
+        run: |
+          python3 scripts/publish_central.py prepare --unsigned
+          python3 scripts/publish_central.py publish
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dry-run-central-bundle-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7

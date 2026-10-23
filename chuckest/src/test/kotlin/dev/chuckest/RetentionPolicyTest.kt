@@ -132,12 +132,12 @@ class RetentionPolicyTest {
         // No persisted timestamp: "now" is treated as the last cleanup, so the
         // first capture after a restart never deletes (upstream parity).
         assertTrue(deleter.thresholds.isEmpty())
-        assertEquals(0, state.saves)
+        assertEquals(1, state.saves)
         // Crossing the 30-minute frequency makes the next call due.
         clock.value += 30 * 60_000L + 1L
         m.doMaintenance()
         assertEquals(1, deleter.thresholds.size)
-        assertEquals(1, state.saves)
+        assertEquals(2, state.saves)
     }
 
     @Test

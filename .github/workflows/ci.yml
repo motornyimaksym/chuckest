@@ -90,7 +90,9 @@ jobs:
           print('Three AAR/POM/sources publications are present. This is not a release acceptance result.')
           PY
       - name: Test Kotlin and Java consumers of published artifacts
-        run: ./gradlew --no-daemon -p tests/consumers :full:testDebugUnitTest :noop:testDebugUnitTest
+        run: |
+          ./gradlew --no-daemon -p tests/consumers :full:testDebugUnitTest :noop:testDebugUnitTest
+          ./gradlew --no-daemon -p tests/consumers -PconsumerKotlinVersion=2.2.21 :full:testDebugUnitTest :noop:testDebugUnitTest
       - name: Retain diagnostic reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

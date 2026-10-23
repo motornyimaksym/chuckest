@@ -1,6 +1,6 @@
 [versions]
 agp = "8.10.1"
-kotlin = "2.2.21"
+kotlin = "2.4.21"
 okhttp = "4.12.0"
 # A requested version, not a force. Resolution must match the baseline app.
 kotlin-stdlib = "1.8.21"

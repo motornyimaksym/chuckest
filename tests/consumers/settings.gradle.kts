@@ -1,4 +1,7 @@
 pluginManagement {
+    plugins {
+        id("org.jetbrains.kotlin.android") version providers.gradleProperty("consumerKotlinVersion").orElse("2.4.21").get()
+    }
     repositories {
         google {
             content {

@@ -4,7 +4,7 @@ Bug reports and focused pull requests are welcome. Include a small reproducer, A
 
 ## Build
 
-Use JDK 17, Python 3.11+, and Android SDK 35. Set `ANDROID_HOME` or an untracked `local.properties`. The Gradle wrapper supplies Gradle 8.11.1.
+Use JDK 17, Python 3.11+, and Android SDK 35. Set `ANDROID_HOME` or an untracked `local.properties`. The Gradle wrapper supplies Gradle 8.14.6.
 
 ```bash
 python3 -m unittest discover -s tests -p 'test_*.py'

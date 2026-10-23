@@ -17,6 +17,14 @@ allprojects {
 }
 
 subprojects {
+    plugins.withId("org.jetbrains.kotlin.android") {
+        extensions.configure<org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension> {
+            compilerOptions {
+                // Preserve consumer metadata and bundled D8/R8 compatibility.
+                languageVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_2)
+            }
+        }
+    }
     plugins.withId("maven-publish") {
         apply(plugin = "signing")
         extensions.configure<PublishingExtension> {

@@ -22,6 +22,7 @@ Use the dependencies shown in the [README](../README.md). To test the actual pub
 
 ```bash
 ./gradlew -p tests/consumers :full:testDebugUnitTest :noop:testDebugUnitTest
+./gradlew -p tests/consumers -PconsumerKotlinVersion=2.2.21 :full:testDebugUnitTest :noop:testDebugUnitTest
 python3 scripts/run_api_check.py
 ```
 

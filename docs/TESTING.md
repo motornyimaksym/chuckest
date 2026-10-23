@@ -19,7 +19,7 @@ Unit tests cover stream ownership, capture limits, decoding, redaction, formatti
 Run on API 21 and API 35, one connected device at a time:
 
 ```bash
-./gradlew :chuckest:connectedDebugAndroidTest \
+./gradlew --no-parallel :chuckest:connectedDebugAndroidTest \
   :sample:connectedCoreDebugAndroidTest :sample:connectedBrotliDebugAndroidTest \
   :noop-consumer:connectedReleaseAndroidTest
 ```

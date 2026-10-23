@@ -1,0 +1,32 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- inspector screens on platform Views. MainActivity is the
+         P02-frozen launch-intent component of dev.chuckest.api.Chuckest. -->
+    <!-- notifications on API 33+ require the host to hold this runtime
+         permission (declared like upstream; denial never breaks capture). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <application>
+        <activity
+            android:name="dev.chuckest.internal.ui.MainActivity"
+            android:exported="false"
+            android:label="@string/chuckest_list_title"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.chuckerteam.chucker.task" />
+        <activity
+            android:name="dev.chuckest.internal.ui.TransactionListActivity"
+            android:exported="false" />
+        <activity
+            android:name="dev.chuckest.internal.ui.TransactionDetailsActivity"
+            android:exported="false"
+            android:parentActivityName="dev.chuckest.internal.ui.MainActivity" />
+        <!-- read-only export-file provider (narrowly scoped, non-exported). -->
+        <provider
+            android:name="dev.chuckest.internal.export.ExportProvider"
+            android:authorities="${applicationId}.chuckest.export.provider"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+        <!-- notification clear action (non-exported). -->
+        <receiver
+            android:name="dev.chuckest.internal.notification.ClearTransactionsReceiver"
+            android:exported="false" />
+    </application>
+</manifest>

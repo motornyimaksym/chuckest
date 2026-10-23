@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- stable IDs for the programmatic overview rows (stable IDs /
+     accessibility labels for subsequent UI tests). -->
+<resources>
+    <item name="chuckest_ov_url" type="id" />
+    <item name="chuckest_ov_host_ip" type="id" />
+    <item name="chuckest_ov_method" type="id" />
+    <item name="chuckest_ov_protocol" type="id" />
+    <item name="chuckest_ov_status" type="id" />
+    <item name="chuckest_ov_ssl" type="id" />
+    <item name="chuckest_ov_tls" type="id" />
+    <item name="chuckest_ov_cipher" type="id" />
+    <item name="chuckest_ov_request_time" type="id" />
+    <item name="chuckest_ov_response_time" type="id" />
+    <item name="chuckest_ov_duration" type="id" />
+    <item name="chuckest_ov_request_size" type="id" />
+    <item name="chuckest_ov_response_size" type="id" />
+    <item name="chuckest_ov_total_size" type="id" />
+    <item name="chuckest_ov_graphql" type="id" />
+    <item name="chuckest_ov_error" type="id" />
+</resources>

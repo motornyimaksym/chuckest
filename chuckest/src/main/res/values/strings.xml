@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- inspector list/detail strings (library-owned, English defaults). -->
+    <string name="chuckest_list_title">Chuckest</string>
+    <string name="chuckest_search_hint">Search: code, path or GraphQL operation</string>
+    <string name="chuckest_delete_selected">Delete selected</string>
+    <string name="chuckest_delete_selected_count">Delete selected (%1$d)</string>
+    <string name="chuckest_delete_selected_message">Delete the %1$d selected transaction(s)?</string>
+    <string name="chuckest_clear_all">Clear all</string>
+    <string name="chuckest_clear_all_message">Delete all captured transactions?</string>
+    <string name="chuckest_empty_no_transactions">No transactions captured yet.\nMake a request with the inspector-enabled client.</string>
+    <string name="chuckest_empty_no_matches">No transactions match for %1$s</string>
+    <string name="chuckest_loading">Loading…</string>
+    <string name="chuckest_list_error">The transaction list could not be loaded.</string>
+    <string name="chuckest_retry">Retry</string>
+    <string name="chuckest_cancel">Cancel</string>
+    <string name="chuckest_ok">OK</string>
+    <string name="chuckest_detail_title">Transaction</string>
+    <string name="chuckest_detail_not_found">Transaction not found (it may have been deleted).</string>
+    <string name="chuckest_detail_missing_id">No transaction id supplied.</string>
+
+    <!-- details tabs and payload -->
+    <string name="chuckest_tab_overview">Overview</string>
+    <string name="chuckest_tab_request">Request</string>
+    <string name="chuckest_tab_response">Response</string>
+    <string name="chuckest_url_encoded">Encoded</string>
+    <string name="chuckest_url_decoded">Decoded</string>
+    <string name="chuckest_copy_headers">Copy headers</string>
+    <string name="chuckest_copy_raw">Copy raw</string>
+    <string name="chuckest_copy_formatted">Copy formatted</string>
+    <string name="chuckest_body_empty">Body is empty</string>
+    <string name="chuckest_body_omitted">Body omitted (binary/encoded)</string>
+    <string name="chuckest_response_pending">Response pending…</string>
+    <string name="chuckest_response_failed">Request failed</string>
+    <string name="chuckest_copied_to_clipboard">Copied to clipboard</string>
+
+    <!-- body search -->
+    <string name="chuckest_body_search_hint">Search body</string>
+    <string name="chuckest_search_prev">Prev</string>
+    <string name="chuckest_search_next">Next</string>
+    <string name="chuckest_search_counter_format">%1$d / %2$d</string>
+
+    <!-- image preview states -->
+    <string name="chuckest_image_loading">Loading image…</string>
+    <string name="chuckest_image_failed">Image could not be decoded</string>
+
+    <!-- export/share/save actions -->
+    <string name="chuckest_share_log">Share log</string>
+    <string name="chuckest_share_curl">Share curl</string>
+    <string name="chuckest_share_txt">Share TXT</string>
+    <string name="chuckest_share_har">Share HAR</string>
+    <string name="chuckest_export_txt">Export TXT</string>
+    <string name="chuckest_export_har">Export HAR</string>
+    <string name="chuckest_save_txt">Save TXT</string>
+    <string name="chuckest_save_har">Save HAR</string>
+    <string name="chuckest_save_body">Save body</string>
+    <string name="chuckest_export_empty">No transactions to export</string>
+    <string name="chuckest_export_no_file">Could not create export file</string>
+    <string name="chuckest_share_title">Share transactions</string>
+    <string name="chuckest_save_failed">Could not save file</string>
+    <string name="chuckest_file_saved">File saved</string>
+
+    <!-- notifications + shortcut -->
+    <string name="chuckest_notification_channel">Chuckest network activity</string>
+    <string name="chuckest_http_notification_title">HTTP transactions</string>
+    <string name="chuckest_shortcut_label">Chuckest</string>
+    <string name="chuckest_clear">Clear</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Test-APK-only manifest: grants INTERNET so MockWebServer-based capture
+     tests can bind a loopback server. This never applies to the library or
+     to consumers (androidTest manifests are packaged only into the test APK). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+</manifest>

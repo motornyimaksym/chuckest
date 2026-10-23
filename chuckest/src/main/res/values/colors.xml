@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- body search highlight palette (upstream parity: yellow bg + red
+     foreground for every match, green background for the active match). -->
+<resources>
+    <color name="chuckest_search_background">#FFFFFF00</color>
+    <color name="chuckest_search_foreground">#FFFF0000</color>
+    <color name="chuckest_search_current_background">#FF00FF00</color>
+
+    <!-- notification accent -->
+    <color name="chuckest_color_primary">#1565C0</color>
+
+    <!-- image transparency checkerboard (light/dark pairs) -->
+    <color name="chuckest_chessboard_even_square_light">#D9D9D9</color>
+    <color name="chuckest_chessboard_odd_square_light">#BDBDBD</color>
+    <color name="chuckest_chessboard_even_square_dark">#4A4A4A</color>
+    <color name="chuckest_chessboard_odd_square_dark">#333333</color>
+</resources>

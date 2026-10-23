@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Needed only for the local MockWebServer loopback used by the tests. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application
+        android:name="dev.chuckest.noop.consumer.NoopConsumerApp"
+        android:label="Noop Consumer"
+        android:usesCleartextTraffic="true" />
+</manifest>

@@ -1,0 +1,381 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- transaction details with Overview/Request/Response tabs (F035).
+     Platform Views only (no AppCompat/Material/ViewPager). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- Title bar: method + path, URL toggle -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="12dp"
+        android:paddingTop="8dp"
+        android:paddingRight="12dp"
+        android:paddingBottom="8dp">
+
+        <TextView
+            android:id="@+id/chuckest_detail_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/chuckest_detail_title"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:ellipsize="end"
+            android:maxLines="1" />
+
+        <Button
+            android:id="@+id/chuckest_url_toggle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="0dp"
+            android:textSize="12sp"
+            android:visibility="gone"
+            android:contentDescription="@string/chuckest_url_encoded" />
+    </LinearLayout>
+
+    <!-- Tab bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/chuckest_tab_overview"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/chuckest_tab_overview"
+            android:textSize="13sp"
+            android:contentDescription="@string/chuckest_tab_overview" />
+
+        <Button
+            android:id="@+id/chuckest_tab_request"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/chuckest_tab_request"
+            android:textSize="13sp"
+            android:contentDescription="@string/chuckest_tab_request" />
+
+        <Button
+            android:id="@+id/chuckest_tab_response"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/chuckest_tab_response"
+            android:textSize="13sp"
+            android:contentDescription="@string/chuckest_tab_response" />
+    </LinearLayout>
+
+    <!-- single-transaction export actions -->
+    <LinearLayout
+        android:id="@+id/chuckest_actions_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingLeft="4dp"
+        android:paddingRight="4dp">
+
+        <Button
+            android:id="@+id/chuckest_share_log"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/chuckest_share_log"
+            android:textSize="11sp"
+            android:contentDescription="@string/chuckest_share_log" />
+
+        <Button
+            android:id="@+id/chuckest_share_curl"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/chuckest_share_curl"
+            android:textSize="11sp"
+            android:contentDescription="@string/chuckest_share_curl" />
+
+        <Button
+            android:id="@+id/chuckest_share_txt"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/chuckest_share_txt"
+            android:textSize="11sp"
+            android:contentDescription="@string/chuckest_share_txt" />
+
+        <Button
+            android:id="@+id/chuckest_share_har"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/chuckest_share_har"
+            android:textSize="11sp"
+            android:contentDescription="@string/chuckest_share_har" />
+    </LinearLayout>
+
+    <!-- Content area -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <!-- Overview tab -->
+        <ScrollView
+            android:id="@+id/chuckest_overview_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <LinearLayout
+                android:id="@+id/chuckest_overview_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="12dp" />
+        </ScrollView>
+
+        <!-- Request tab -->
+        <LinearLayout
+            android:id="@+id/chuckest_request_container"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <!-- Body search (F041/F042): literal, case-insensitive, min 2 chars -->
+            <LinearLayout
+                android:id="@+id/chuckest_search_request_bar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingLeft="4dp"
+                android:paddingRight="4dp"
+                android:visibility="gone">
+
+                <EditText
+                    android:id="@+id/chuckest_search_request_input"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="@string/chuckest_body_search_hint"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:textSize="13sp"
+                    android:contentDescription="@string/chuckest_body_search_hint" />
+
+                <Button
+                    android:id="@+id/chuckest_search_request_prev"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minWidth="0dp"
+                    android:text="@string/chuckest_search_prev"
+                    android:textSize="12sp"
+                    android:contentDescription="@string/chuckest_search_prev" />
+
+                <TextView
+                    android:id="@+id/chuckest_search_request_counter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:minWidth="64dp"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+
+                <Button
+                    android:id="@+id/chuckest_search_request_next"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minWidth="0dp"
+                    android:text="@string/chuckest_search_next"
+                    android:textSize="12sp"
+                    android:contentDescription="@string/chuckest_search_next" />
+            </LinearLayout>
+
+            <!-- Copy toolbar -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingLeft="4dp"
+                android:paddingRight="4dp">
+
+                <Button
+                    android:id="@+id/chuckest_copy_request_headers"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/chuckest_copy_headers"
+                    android:textSize="11sp"
+                    android:contentDescription="@string/chuckest_copy_headers" />
+
+                <Button
+                    android:id="@+id/chuckest_copy_request_raw"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/chuckest_copy_raw"
+                    android:textSize="11sp"
+                    android:contentDescription="@string/chuckest_copy_raw" />
+
+                <Button
+                    android:id="@+id/chuckest_copy_request_formatted"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/chuckest_copy_formatted"
+                    android:textSize="11sp"
+                    android:contentDescription="@string/chuckest_copy_formatted" />
+
+                <Button
+                    android:id="@+id/chuckest_save_request_body"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/chuckest_save_body"
+                    android:textSize="11sp"
+                    android:contentDescription="@string/chuckest_save_body" />
+            </LinearLayout>
+
+            <ListView
+                android:id="@+id/chuckest_request_payload"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:divider="?android:attr/listDivider"
+                android:dividerHeight="1dp" />
+
+            <TextView
+                android:id="@+id/chuckest_request_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:padding="16dp"
+                android:textSize="14sp"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- Response tab -->
+        <LinearLayout
+            android:id="@+id/chuckest_response_container"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <!-- Body search (F041/F042) -->
+            <LinearLayout
+                android:id="@+id/chuckest_search_response_bar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingLeft="4dp"
+                android:paddingRight="4dp"
+                android:visibility="gone">
+
+                <EditText
+                    android:id="@+id/chuckest_search_response_input"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="@string/chuckest_body_search_hint"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:textSize="13sp"
+                    android:contentDescription="@string/chuckest_body_search_hint" />
+
+                <Button
+                    android:id="@+id/chuckest_search_response_prev"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minWidth="0dp"
+                    android:text="@string/chuckest_search_prev"
+                    android:textSize="12sp"
+                    android:contentDescription="@string/chuckest_search_prev" />
+
+                <TextView
+                    android:id="@+id/chuckest_search_response_counter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:minWidth="64dp"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+
+                <Button
+                    android:id="@+id/chuckest_search_response_next"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minWidth="0dp"
+                    android:text="@string/chuckest_search_next"
+                    android:textSize="12sp"
+                    android:contentDescription="@string/chuckest_search_next" />
+            </LinearLayout>
+
+            <!-- Copy toolbar -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingLeft="4dp"
+                android:paddingRight="4dp">
+
+                <Button
+                    android:id="@+id/chuckest_copy_response_headers"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/chuckest_copy_headers"
+                    android:textSize="11sp"
+                    android:contentDescription="@string/chuckest_copy_headers" />
+
+                <Button
+                    android:id="@+id/chuckest_copy_response_raw"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/chuckest_copy_raw"
+                    android:textSize="11sp"
+                    android:contentDescription="@string/chuckest_copy_raw" />
+
+                <Button
+                    android:id="@+id/chuckest_copy_response_formatted"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/chuckest_copy_formatted"
+                    android:textSize="11sp"
+                    android:contentDescription="@string/chuckest_copy_formatted" />
+
+                <Button
+                    android:id="@+id/chuckest_save_response_body"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/chuckest_save_body"
+                    android:textSize="11sp"
+                    android:contentDescription="@string/chuckest_save_body" />
+            </LinearLayout>
+
+            <ListView
+                android:id="@+id/chuckest_response_payload"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:divider="?android:attr/listDivider"
+                android:dividerHeight="1dp" />
+
+            <TextView
+                android:id="@+id/chuckest_response_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:padding="16dp"
+                android:textSize="14sp"
+                android:visibility="gone" />
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>

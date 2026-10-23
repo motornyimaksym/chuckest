@@ -1,0 +1,7 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Public localhost TLS fixture; test-only key with documented password."
+targetRules = ["pkcs12-file"]
+paths = ['''(^|/)chuckest/src/test/resources/test-keystore\.p12$''']

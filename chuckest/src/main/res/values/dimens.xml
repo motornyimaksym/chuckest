@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- checkerboard square size for image transparency preview -->
+    <dimen name="chuckest_checkerboard_grid">8dp</dimen>
+</resources>

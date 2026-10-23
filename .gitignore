@@ -1,0 +1,21 @@
+.gradle/
+.kotlin/
+**/build/
+local.properties
+.idea/
+*.iml
+*.jks
+*.keystore
+.env
+.env.*
+__pycache__/
+*.py[cod]
+reports/*
+!reports/README.md
+dist/
+.DS_Store
+*.hprof
+*.log
+
+# Private development records and implementation history.
+.development/

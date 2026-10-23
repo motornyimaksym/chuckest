@@ -1,0 +1,12 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    groups:
+      actions:
+        patterns: ['*']
+# Runtime dependencies deliberately have no automatic update policy.
+# Changing the supported OkHttp/stdlib baseline requires a reviewed dependency audit.

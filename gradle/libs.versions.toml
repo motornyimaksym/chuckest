@@ -1,0 +1,24 @@
+[versions]
+agp = "8.10.1"
+kotlin = "2.2.21"
+okhttp = "4.12.0"
+# A requested version, not a force. Resolution must match the baseline app.
+kotlin-stdlib = "1.8.21"
+brotli = "0.1.2"
+junit = "4.13.2"
+androidx-test-runner = "1.6.2"
+androidx-test-junit = "1.2.1"
+
+[libraries]
+okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
+kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin-stdlib" }
+brotli-dec = { module = "org.brotli:dec", version.ref = "brotli" }
+junit = { module = "junit:junit", version.ref = "junit" }
+mockwebserver = { module = "com.squareup.okhttp3:mockwebserver", version.ref = "okhttp" }
+androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidx-test-runner" }
+androidx-test-junit = { module = "androidx.test.ext:junit", version.ref = "androidx-test-junit" }
+
+[plugins]
+android-library = { id = "com.android.library", version.ref = "agp" }
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }

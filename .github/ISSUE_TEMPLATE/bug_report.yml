@@ -1,0 +1,30 @@
+name: Bug report
+description: Report a reproducible inspector or integration failure.
+title: '[Bug] '
+body:
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+      description: Describe what happened and what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction
+      description: Small reproduction, synthetic HTTP fixture, and steps. Remove tokens and personal data.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Inspector commit/version, Android API, OkHttp, and whether the Brotli artifact is used.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Relevant stack trace, test report, or sanitized screenshot.

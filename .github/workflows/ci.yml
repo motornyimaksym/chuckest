@@ -1,0 +1,101 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  automation:
+    name: repository-checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out the tested revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test repository automation
+        run: python3 -m unittest discover -s tests -p 'test_*.py'
+
+  android-build:
+    name: android-build
+    needs: automation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out the tested revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Java 17
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle with GitHub's basic cache
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ github.event_name == 'pull_request' || github.ref != 'refs/heads/main' }}
+          dependency-graph: disabled
+          build-scan-publish: false
+          validate-wrappers: true
+      - name: Install the compile SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Compile, test, lint, and export resolved runtime graphs
+        run: |
+          ./gradlew --no-daemon --stacktrace \
+            :chuckest:assembleDebug :chuckest:testDebugUnitTest :chuckest:lintDebug \
+            :chuckest-no-op:assembleRelease :chuckest-no-op:testReleaseUnitTest :chuckest-no-op:lintRelease \
+            :chuckest-brotli:assembleDebug :chuckest-brotli:testDebugUnitTest :chuckest-brotli:lintDebug \
+            :sample:assembleCoreDebug :sample:assembleBrotliDebug :sample:assembleCoreRelease :sample:assembleBrotliRelease \
+            :baseline:assembleDebug exportRuntimeGraphs
+      - name: Verify API parity, no-op isolation, and the runtime dependency budget
+        run: |
+          ./gradlew --no-daemon --stacktrace verifyPublicApiParity verifyNoopIsolation
+          python3 scripts/audit_dependencies.py
+      - name: Smoke test publication to the local Maven repository
+        run: |
+          ./gradlew --no-daemon --stacktrace \
+            :chuckest:publishReleasePublicationToLocalRepository \
+            :chuckest-no-op:publishReleasePublicationToLocalRepository \
+            :chuckest-brotli:publishReleasePublicationToLocalRepository
+          python3 - <<'PY'
+          from pathlib import Path
+          poms = list(Path('build/repository').rglob('*.pom'))
+          if len(poms) != 3:
+              raise SystemExit(f'Expected three local publications, found {len(poms)}')
+          for pom in poms:
+              for suffix in ('.aar', '-sources.jar'):
+                  artifact = pom.with_name(pom.stem + suffix)
+                  if not artifact.is_file() or artifact.stat().st_size == 0:
+                      raise SystemExit(f'Missing publication artifact: {artifact}')
+          print('Three AAR/POM/sources publications are present. This is not a release acceptance result.')
+          PY
+      - name: Test Kotlin and Java consumers of published artifacts
+        run: ./gradlew --no-daemon -p tests/consumers :full:testDebugUnitTest :noop:testDebugUnitTest
+      - name: Retain diagnostic reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-reports-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            **/build/reports/
+            **/build/test-results/
+            reports/
+          if-no-files-found: warn
+          retention-days: 3

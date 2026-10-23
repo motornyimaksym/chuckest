@@ -13,6 +13,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ListView
@@ -742,7 +743,15 @@ class TransactionListUiTest {
 
     private fun setQuery(activity: Activity, query: String) {
         main {
-            activity.findViewById<EditText>(R.id.chuckest_search).setText(query)
+            val search = activity.findViewById<EditText>(R.id.chuckest_search)
+            search.setText(query)
+            // Small API 21 CI emulators can leave the software keyboard open
+            // after the programmatic text update and collapse the list to
+            // zero height. Filtering is the behavior under test, so dismiss
+            // the IME before waiting for the visible rows to settle.
+            search.clearFocus()
+            (activity.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+                .hideSoftInputFromWindow(search.windowToken, 0)
         }
     }
 

@@ -23,6 +23,6 @@ This resolves eight fresh runtime graphs and rejects added modules, version chan
 | Brotli / sample Brotli debug | Baseline plus `org.brotli:dec:0.1.2` |
 | Both sample release variants | Baseline plus the no-op project only |
 
-Build tooling is separate: JDK 17, Gradle 8.14.6, AGP 8.10.1, Kotlin plugin 2.4.21, compileSdk 35, and minSdk 21. See the [version catalog](../gradle/libs.versions.toml).
+Build tooling is separate: JDK 17, Gradle 9.8.2, AGP 8.10.1, Kotlin plugin 2.4.21, compileSdk 35, and minSdk 21. See the [version catalog](../gradle/libs.versions.toml).
 
 Published libraries retain the Kotlin 2.2 language and metadata target. CI verifies Kotlin/Java consumers using Kotlin plugins 2.4.21 and 2.2.21. Compiler upgrades do not change the requested runtime stdlib.

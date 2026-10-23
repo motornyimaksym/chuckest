@@ -100,18 +100,20 @@ val graphConfigurations = linkedMapOf(
     "sample-core-release" to (":sample" to "coreReleaseRuntimeClasspath"),
     "sample-brotli-release" to (":sample" to "brotliReleaseRuntimeClasspath"),
 )
-val exportRuntimeGraphs by tasks.registering {
-    group = "verification"
-    description = "Export resolved external modules and internal project components per profile."
-    // Always resolve again: a stale graph must never satisfy a dependency gate.
-    outputs.upToDateWhen { false }
-    doLast {
-        val reportDirectory = layout.buildDirectory.dir("reports/dependencies").get().asFile
-        reportDirectory.mkdirs()
-        graphConfigurations.forEach { (profile, coordinates) ->
-            val target = project(coordinates.first)
-            val configuration = target.configurations.getByName(coordinates.second)
-            val result = configuration.incoming.resolutionResult
+val graphExportTasks = graphConfigurations.map { (profile, coordinates) ->
+    val target = project(coordinates.first)
+    val configurationName = coordinates.second
+    val report = layout.buildDirectory.file("reports/dependencies/$profile.json").get().asFile
+    val taskName = "exportRuntimeGraph" + profile.split('-').joinToString("") { it.replaceFirstChar(Char::uppercase) }
+
+    target.tasks.register(taskName) {
+        group = "verification"
+        description = "Export the resolved runtime graph for $profile."
+        outputs.file(report)
+        // Always resolve again: a stale graph must never satisfy a dependency gate.
+        outputs.upToDateWhen { false }
+        doLast {
+            val result = target.configurations.getByName(configurationName).incoming.resolutionResult
             val unresolved = result.allDependencies.filterIsInstance<UnresolvedDependencyResult>()
             check(unresolved.isEmpty()) {
                 "Unresolved dependencies in " + profile + ": " + unresolved.joinToString { it.attempted.displayName }
@@ -131,14 +133,20 @@ val exportRuntimeGraphs by tasks.registering {
                 "modules" to modules,
                 "projects" to projects,
             )
-            reportDirectory.resolve(profile + ".json").writeText(JsonOutput.prettyPrint(JsonOutput.toJson(payload)) + "\n")
+            report.parentFile.mkdirs()
+            report.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(payload)) + "\n")
         }
     }
+}
+tasks.register("exportRuntimeGraphs") {
+    group = "verification"
+    description = "Export resolved external modules and internal project components per profile."
+    dependsOn(graphExportTasks)
 }
 tasks.register<Exec>("verifyRuntimeDependencies") {
     group = "verification"
     description = "Compare every inspector profile with the resolved OkHttp baseline."
-    dependsOn(exportRuntimeGraphs)
+    dependsOn("exportRuntimeGraphs")
     workingDir = rootDir
     commandLine("python3", "scripts/audit_dependencies.py")
 }

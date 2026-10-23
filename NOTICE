@@ -11,9 +11,9 @@ Behavioral reference:
 https://github.com/ChuckerTeam/chucker
 Reference commit: 2018ba125cb386815606e68fd2737242e068c7f0
 
-The bundled Gradle wrapper scripts and JAR are from Gradle 8.14.6,
+The bundled Gradle wrapper scripts and JAR are from Gradle 9.8.2,
 licensed under the Apache License, Version 2.0:
-https://github.com/gradle/gradle/tree/v8.14.6
+https://github.com/gradle/gradle/tree/v9.8.2
 
 Third-party dependencies retain their respective licenses. The optional
 chuckest-brotli artifact depends on org.brotli:dec:0.1.2 (MIT license).

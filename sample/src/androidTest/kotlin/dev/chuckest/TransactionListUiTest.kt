@@ -233,10 +233,9 @@ class TransactionListUiTest {
         // Second capture through the same collector invalidates the list;
         // no manual refresh is issued from here on.
         capture("GET", "/live/two")
-        waitFor("live invalidation refresh, newest first") {
-            val p = visibleRowPaths(activity)
-            p.size == 2 && p.first().contains("/live/two")
-        }
+        awaitRowCount(2)
+        waitVisibleRows(activity, "live invalidation refresh, newest first", listOf("/live/two", "/live/one"))
+        assertTrue("new capture must appear first", visibleRowPaths(activity).first().contains("/live/two"))
         assertTrue("selection must survive the refresh", rowFor(activity, "/live/one").selected)
         assertTrue("selection count unchanged", deleteButtonState(activity).second.contains("(1)"))
 
@@ -454,7 +453,7 @@ class TransactionListUiTest {
             val state = Bundle()
             val method = Activity::class.java.getDeclaredMethod("onSaveInstanceState", Bundle::class.java)
             method.isAccessible = true
-            method.invoke(activity, state)
+            main { method.invoke(activity, state) }
             assertEquals("query saved", "rec", state.getString(KEY_QUERY))
             val ids = state.getLongArray(KEY_SELECTED_IDS) ?: longArrayOf()
             assertEquals("stale id already pruned before save", 1, ids.size)
@@ -718,12 +717,21 @@ class TransactionListUiTest {
             context.startActivity(i)
         }
         waitFor("list activity to start") { listActivity != null && listActivity !== old }
-        return listActivity!!
+        return listActivity!!.also(::dismissSearchKeyboard)
     }
 
     private fun waitForNewListActivity(old: Activity): Activity {
         waitFor("new list activity after recreate") { listActivity != null && listActivity !== old }
-        return listActivity!!
+        return listActivity!!.also(::dismissSearchKeyboard)
+    }
+
+    private fun dismissSearchKeyboard(activity: Activity) {
+        main {
+            val search = activity.findViewById<EditText>(R.id.chuckest_search)
+            search.clearFocus()
+            (activity.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+                .hideSoftInputFromWindow(search.windowToken, 0)
+        }
     }
 
     private fun launchDetail(source: Activity, id: Long?): Activity {

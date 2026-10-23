@@ -65,7 +65,10 @@ jobs:
           build-scan-publish: false
           validate-wrappers: true
       - name: Install the compile SDK
-        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+        run: |
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
       - name: Enable KVM on the disposable GitHub runner
         run: |
           test -e /dev/kvm

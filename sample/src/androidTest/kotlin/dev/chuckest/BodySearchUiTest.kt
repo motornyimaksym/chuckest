@@ -271,6 +271,12 @@ class BodySearchUiTest {
             requestBody = """{$manyKeys}""",
         )
         awaitRowCount(1, "path = ?", "/search/spans")
+        // The capture writer can commit the terminal response just before its
+        // listener notification is posted. Drain it before the detail screen
+        // subscribes, so that late setup invalidation cannot reload the body
+        // while this test advances the active search match.
+        collector.close()
+        main { }
         val detail = launchDetail(rowIdFor("/search/spans"))
         waitFor("detail settled") { titleText(detail) != context.getString(R.string.chuckest_loading) }
         clickTab(detail, R.id.chuckest_tab_request)

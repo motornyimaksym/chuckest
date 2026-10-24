@@ -8,5 +8,19 @@ updates:
     groups:
       actions:
         patterns: ['*']
-# Runtime dependencies deliberately have no automatic update policy.
-# Changing the supported OkHttp/stdlib baseline requires a reviewed dependency audit.
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      reviewed-gradle-updates:
+        patterns: ['*']
+        update-types: ['minor', 'patch']
+  - package-ecosystem: gradle-wrapper
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+# Dependabot opens proposals only. Never auto-merge dependency updates; changes
+# to the supported OkHttp/stdlib baseline require a reviewed dependency audit.

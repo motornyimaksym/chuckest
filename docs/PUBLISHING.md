@@ -14,8 +14,9 @@ The version comes from `VERSION_NAME` in `gradle.properties`.
 ```
 
 Output: `build/repository/io/github/motornyimaksym/`. Each artifact includes an
-AAR, POM, Gradle metadata, sources JAR, and documentation JAR. The documentation
-JAR points to project documentation; it is not generated API reference.
+AAR, POM, Gradle metadata, sources JAR, and generated Dokka Javadoc API
+reference JAR. Dokka is a build plugin; it does not add a runtime dependency to
+any published artifact.
 
 Consumers can add this local repository alongside `google()` and `mavenCentral()`:
 
@@ -46,18 +47,42 @@ Central bundle. It does not rebuild artifacts after acceptance. Upload uses the
 official [Central Publisher Portal API](https://central.sonatype.org/publish/publish-portal-api/),
 then waits for validation, requests publication, and waits for completion.
 
-Required GitHub Actions secrets:
+Before credentials or release publication are configured, protect `main` and
+`release` with required pull requests, at least one approving review, and
+passing CI checks. CODEOWNERS covers
+workflow files, publisher code, dependency policy, and publication metadata;
+require CODEOWNERS review for those paths, dismiss stale approvals, and block
+force pushes and deletion on both branches.
+
+The publishing job references the `maven-central` GitHub Environment. Configure
+it to allow deployments only from `release`, require maintainer approval, and
+prevent the person who triggered a deployment from approving it.
+Store `CENTRAL_RELEASE_SIGNING_KEY`, `CENTRAL_RELEASE_SIGNING_PASSWORD`,
+`CENTRAL_RELEASE_USERNAME`, and `CENTRAL_RELEASE_PASSWORD` as secrets in that
+environment only; remove old repository/organization-scoped publisher secrets.
+The workflow reads these secrets only in the gated publish job. Manual
+verification does not reference this environment or need publisher secrets.
+Before publishing, the authorize job requires the latest review by a configured
+CODEOWNER to be `APPROVED` on the exact latest PR head. If the PR author is the
+only CODEOWNER, the release is rejected; add another trusted CODEOWNER before
+authoring a release PR as that maintainer.
+
+The current repository is private, and its GitHub plan does not support required
+reviewers or branch protection. Keep publisher secrets unset and do not publish
+until the repository is public or the plan supports those protections. The
+workflow cannot configure GitHub settings itself.
+
+Required `maven-central` environment secrets:
 
 | Secret | Value |
 | --- | --- |
-| `MAVEN_CENTRAL_USERNAME` | Central Portal publisher token username |
-| `MAVEN_CENTRAL_PASSWORD` | Central Portal publisher token password |
-| `SIGNING_KEY` | Complete ASCII-armored private signing key |
-| `SIGNING_PASSWORD` | Signing key passphrase, empty only for an unencrypted key |
+| `CENTRAL_RELEASE_USERNAME` | Central Portal publisher token username |
+| `CENTRAL_RELEASE_PASSWORD` | Central Portal publisher token password |
+| `CENTRAL_RELEASE_SIGNING_KEY` | Complete ASCII-armored private signing key |
+| `CENTRAL_RELEASE_SIGNING_PASSWORD` | Signing key passphrase, empty only for an unencrypted key |
 
 Configure a new, non-SNAPSHOT version before merging the release PR. Central
 versions are immutable. No repository settings or secrets are created by this code.
-Protecting `release` with required PR checks is recommended.
 
 ## Verification without publishing
 

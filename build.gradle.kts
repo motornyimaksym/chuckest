@@ -9,6 +9,7 @@ plugins {
     alias(libs.plugins.android.library) apply false
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.kotlin.android) apply false
+    alias(libs.plugins.dokka.javadoc) apply false
 }
 
 // Deterministic archives are used by the verified-artifact publishing pipeline.
@@ -31,6 +32,12 @@ subprojects {
         }
     }
     plugins.withId("maven-publish") {
+        pluginManager.apply("org.jetbrains.dokka-javadoc")
+        val dokkaJavadoc = tasks.named("dokkaGeneratePublicationJavadoc")
+        val javadocJar = tasks.register<Jar>("javadocJar") {
+            archiveClassifier.set("javadoc")
+            from(dokkaJavadoc)
+        }
         extensions.configure<PublishingExtension> {
             repositories {
                 maven {
@@ -40,17 +47,6 @@ subprojects {
             }
         }
         afterEvaluate {
-            // Central requires a javadoc artifact next to every published
-            // artifact. All Chuckest production sources are Kotlin, so the
-            // javadoc tool has no Java sources to render; publish the
-            // placeholder jar that Central explicitly allows, carrying a
-            // README that points readers at the real documentation.
-            val javadocJar = tasks.register<Jar>("javadocJar") {
-                archiveClassifier.set("javadoc")
-                from(rootProject.layout.projectDirectory.file("docs/PUBLICATIONS.md")) {
-                    rename { "README.md" }
-                }
-            }
             extensions.configure<PublishingExtension> {
                 publications.create<MavenPublication>("release") {
                     from(components["release"])
@@ -72,7 +68,7 @@ subprojects {
                             }
                         }
                         scm {
-                            connection.set("scm:git:git://github.com/motornyimaksym/chuckest.git")
+                            connection.set("scm:git:https://github.com/motornyimaksym/chuckest.git")
                             developerConnection.set("scm:git:ssh://git@github.com/motornyimaksym/chuckest.git")
                             url.set(rootProject.providers.gradleProperty("POM_URL"))
                         }

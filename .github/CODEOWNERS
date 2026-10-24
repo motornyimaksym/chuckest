@@ -1,0 +1,11 @@
+# Require maintainer review for release credentials, workflow permissions,
+# artifact identity, dependency policy, and publication metadata.
+/.github/CODEOWNERS @motornyimaksym
+/.github/workflows/** @motornyimaksym
+/.github/dependabot.yml @motornyimaksym
+/scripts/** @motornyimaksym
+/build.gradle.kts @motornyimaksym
+/settings.gradle.kts @motornyimaksym
+/gradle.properties @motornyimaksym
+/gradle/libs.versions.toml @motornyimaksym
+/gradle/wrapper/gradle-wrapper.properties @motornyimaksym

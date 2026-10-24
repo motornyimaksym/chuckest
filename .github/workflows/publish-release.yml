@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Require a merged PR into release
+      - name: Require a merged PR with current CODEOWNER approval
         id: merge
         env:
           GH_TOKEN: ${{ github.token }}
@@ -124,6 +124,8 @@ jobs:
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/release'
     needs: [authorize, gate]
+    environment:
+      name: maven-central
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -139,16 +141,16 @@ jobs:
           digest-mismatch: error
       - name: Revalidate gate and sign exact verified artifacts
         env:
-          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
-          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+          SIGNING_KEY: ${{ secrets.CENTRAL_RELEASE_SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.CENTRAL_RELEASE_SIGNING_PASSWORD }}
         run: |
           python3 scripts/release_gate.py
           python3 scripts/publish_central.py prepare
       - name: Upload, validate and publish on Central Portal
         env:
           CHUCKEST_MERGED_RELEASE_SHA: ${{ needs.authorize.outputs.source-sha }}
-          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
-          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.CENTRAL_RELEASE_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.CENTRAL_RELEASE_PASSWORD }}
         run: python3 scripts/publish_central.py publish --execute
       - name: Preserve deployment provenance
         if: always()

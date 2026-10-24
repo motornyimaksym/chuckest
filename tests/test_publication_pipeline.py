@@ -10,7 +10,7 @@ from unittest.mock import patch
 import zipfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from publish_central import prepare_bundle, publication_files, publish_bundle, require_release_context, main
-from release_context import merged_release
+from release_context import merged_release, has_current_codeowner_approval, release_codeowners, repository_owner_is_release_codeowner
 from release_utils import GateError, digest
 
 SHA = "a" * 40
@@ -83,6 +83,21 @@ class PublicationPipelineTests(unittest.TestCase):
         self.assertFalse(merged_release([dict(pull, merged_at=None)], SHA, "owner/repo"))
         self.assertFalse(merged_release([pull], "b" * 40, "owner/repo"))
         self.assertFalse(merged_release([pull], SHA, "other/repo"))
+
+    def test_release_context_requires_current_codeowner_approval(self):
+        pull = dict(number=7, user=dict(login="contributor"), head=dict(sha=SHA))
+        approval = dict(user=dict(login="owner"), state="APPROVED", commit_id=SHA)
+        self.assertTrue(has_current_codeowner_approval(pull, [approval], {"owner"}))
+        self.assertFalse(has_current_codeowner_approval(pull, [dict(approval, commit_id="b" * 40)], {"owner"}))
+        self.assertFalse(has_current_codeowner_approval(pull, [approval, dict(approval, state="CHANGES_REQUESTED")], {"owner"}))
+        self.assertFalse(has_current_codeowner_approval(dict(pull, user=dict(login="owner")), [approval], {"owner"}))
+        self.assertFalse(has_current_codeowner_approval(pull, [approval], {"different-owner"}))
+
+    def test_release_owner_must_own_all_sensitive_paths(self):
+        codeowners = Path(__file__).resolve().parents[1].joinpath(".github/CODEOWNERS").read_text()
+        self.assertEqual(release_codeowners(codeowners), {"motornyimaksym"})
+        self.assertTrue(repository_owner_is_release_codeowner(codeowners, "motornyimaksym"))
+        self.assertFalse(repository_owner_is_release_codeowner(codeowners, "other-owner"))
 
     def test_default_publish_command_is_network_free_dry_run(self):
         prepare_bundle(self.repo, self.bundle, self.group, "1.0.0", SHA)

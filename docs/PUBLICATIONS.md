@@ -2,10 +2,9 @@
 
 **Chuckest — All the Chuck. Less to carry.**
 
-This archive is the `javadoc` artifact of a Chuckest publication. The project's
-production sources are Kotlin, so the `javadoc` tool has no Java sources to
-render; Central allows a documented placeholder here, and this README is that
-documentation. It carries no class files by design.
+Each publication includes a generated Dokka Javadoc reference for its public
+Kotlin API. The `chuckest` and `chuckest-no-op` references document matching
+surfaces; `chuckest-brotli` documents the optional Brotli extension.
 
 ## Artifacts
 
@@ -46,4 +45,5 @@ Palette in production code, and nothing is hidden through shading,
 - Project repository and documentation: <https://github.com/motornyimaksym/chuckest>
   (see `README.md`, `docs/DEPENDENCIES.md`, `docs/PUBLIC_API.md`).
 - Sources artifact of the same coordinate contains the readable Kotlin sources.
+- API reference is generated from KDoc by Dokka and packaged as `javadoc.jar`.
 - Licensed under Apache License, Version 2.0.

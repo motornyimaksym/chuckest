@@ -120,7 +120,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.mockwebserver)
     // JVM-only JSON parsing for HAR export contract tests (test tooling only).
-    testImplementation("org.json:json:20231013")
+    testImplementation("org.json:json:20260719")
     // Test-only: the FULL-profile Brotli chain tests run against the real
     // decoder. Test classpaths are never exported to the production runtime
     // graph, so the CORE dependency contract (verifyRuntimeDependencies) is

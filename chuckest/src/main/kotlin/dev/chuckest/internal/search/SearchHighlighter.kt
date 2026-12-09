@@ -28,43 +28,16 @@ internal class SearchUnderlineSpan : UnderlineSpan()
  */
 internal object SearchHighlighter {
 
-    /**
-     * Marks every occurrence in [matches] (offsets into [builder]) with the
-     * given [backgroundColor]/[foregroundColor] pair.
-     */
-    fun applyAll(
-        builder: SpannableStringBuilder,
-        matches: List<Int>,
-        backgroundColor: Int,
-        foregroundColor: Int,
-    ) {
-        for (start in matches) {
-            applyOne(builder, start, builder.length, backgroundColor, foregroundColor)
-        }
-    }
-
-    /**
-     * Marks the single current match (F042 active-match highlight).
-     */
-    fun applyCurrent(
+    /** Marks one match at [charOffset] using the query length. */
+    fun applyMatch(
         builder: SpannableStringBuilder,
         charOffset: Int,
         queryLength: Int,
         backgroundColor: Int,
         foregroundColor: Int,
     ) {
-        applyOne(builder, charOffset, charOffset + queryLength, backgroundColor, foregroundColor)
-    }
-
-    private fun applyOne(
-        builder: SpannableStringBuilder,
-        start: Int,
-        end: Int,
-        backgroundColor: Int,
-        foregroundColor: Int,
-    ) {
-        val safeStart = start.coerceIn(0, builder.length)
-        val safeEnd = end.coerceIn(safeStart, builder.length)
+        val safeStart = charOffset.coerceIn(0, builder.length)
+        val safeEnd = (charOffset + queryLength).coerceIn(safeStart, builder.length)
         if (safeStart >= safeEnd) return
         builder.setSpan(SearchUnderlineSpan(), safeStart, safeEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         builder.setSpan(

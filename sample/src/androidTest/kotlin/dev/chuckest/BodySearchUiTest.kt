@@ -110,7 +110,7 @@ class BodySearchUiTest {
         assertEquals("1 / 3", counterText(detail, R.id.chuckest_search_request_counter))
 
         // Underline spans mark the visible matches (search highlight active).
-        assertTrue("search underline spans present", anyUnderlineSpan(detail, R.id.chuckest_request_payload))
+        waitFor("search underline spans present") { anyUnderlineSpan(detail, R.id.chuckest_request_payload) }
 
         // Next wraps 1->2->3->1.
         clickSearchNav(detail, R.id.chuckest_search_request_next)
@@ -292,7 +292,9 @@ class BodySearchUiTest {
 
         // After search: syntax spans must survive alongside search underline.
         assertTrue("JSON syntax spans survive search", anyForegroundColorSpan(detail, R.id.chuckest_request_payload))
-        assertTrue("search underline spans present", anyUnderlineSpan(detail, R.id.chuckest_request_payload))
+        waitFor("search underlines visible matches") { anyUnderlineSpan(detail, R.id.chuckest_request_payload) }
+        val highlighted = underlinedText(detail, R.id.chuckest_request_payload)
+        assertEquals("search underlines the matched text only", setOf("needle"), highlighted.toSet())
 
         // Next scrolls to the second match (list selection moves past first row).
         clickSearchNav(detail, R.id.chuckest_search_request_next)
@@ -434,18 +436,19 @@ class BodySearchUiTest {
         }
 
     private fun anyUnderlineSpan(activity: Activity, viewId: Int): Boolean =
+        underlinedText(activity, viewId).isNotEmpty()
+
+    private fun underlinedText(activity: Activity, viewId: Int): List<String> =
         mainState {
             val list = activity.findViewById<ListView>(viewId)
-            for (i in 0 until list.childCount) {
-                val child = list.getChildAt(i)
-                if (child is TextView && child.text is Spanned) {
-                    val spanned = child.text as Spanned
-                    if (spanned.getSpans(0, spanned.length, UnderlineSpan::class.java).isNotEmpty()) {
-                        return@mainState true
+            buildList {
+                for (i in 0 until list.childCount) {
+                    val spanned = (list.getChildAt(i) as? TextView)?.text as? Spanned ?: continue
+                    for (span in spanned.getSpans(0, spanned.length, UnderlineSpan::class.java)) {
+                        add(spanned.subSequence(spanned.getSpanStart(span), spanned.getSpanEnd(span)).toString())
                     }
                 }
             }
-            false
         }
 
     private fun anyForegroundColorSpan(activity: Activity, viewId: Int): Boolean =

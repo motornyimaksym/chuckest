@@ -96,9 +96,9 @@ internal class PayloadAdapter : BaseAdapter() {
     /** True when the list contains at least one real body line (searchable). */
     fun hasBodyLines(): Boolean = items.any { it is PayloadItem.BodyLineItem }
 
-    /** Plain texts of the body lines, in item order (search input, F041). */
+    /** Searchable body text at each adapter position, with empty slots for other rows. */
     fun bodyLineTexts(): List<String> =
-        items.mapNotNull { item -> (item as? PayloadItem.BodyLineItem)?.text?.toString() }
+        items.map { item -> (item as? PayloadItem.BodyLineItem)?.text?.toString().orEmpty() }
 
     /**
      * Applies a completed search result to the body lines (F041/F042).
@@ -117,29 +117,17 @@ internal class PayloadAdapter : BaseAdapter() {
         currentBackgroundColor: Int,
     ) {
         clearSearchState()
-        var changed = false
-        matches.forEach { match ->
-            val item = items.getOrNull(match.lineIndex) as? PayloadItem.BodyLineItem ?: return@forEach
-            SearchHighlighter.applyAll(item.text, listOf(match.charOffset), backgroundColor, foregroundColor)
-            changed = true
+        matches.forEachIndexed { index, match ->
+            val item = items.getOrNull(match.lineIndex) as? PayloadItem.BodyLineItem ?: return@forEachIndexed
+            SearchHighlighter.applyMatch(
+                item.text,
+                match.charOffset,
+                queryLength,
+                if (index == currentIndex) currentBackgroundColor else backgroundColor,
+                foregroundColor,
+            )
         }
-        if (currentIndex in matches.indices) {
-            val current = matches[currentIndex]
-            val item = items.getOrNull(current.lineIndex) as? PayloadItem.BodyLineItem
-            if (item != null) {
-                // Upstream parity: the active match gets an extra span layer —
-                // the later-added background wins visually, syntax spans stay.
-                SearchHighlighter.applyCurrent(
-                    item.text,
-                    current.charOffset,
-                    queryLength,
-                    currentBackgroundColor,
-                    foregroundColor,
-                )
-                changed = true
-            }
-        }
-        if (changed) notifyDataSetChanged()
+        if (matches.isNotEmpty()) notifyDataSetChanged()
     }
 
     /**

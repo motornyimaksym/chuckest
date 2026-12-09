@@ -14,11 +14,27 @@ Chuckest adds **no extra runtime dependencies or version upgrades beyond the res
 - cURL, text, and HAR export.
 - A matching no-op API for release builds.
 
+## Try the sample
+
+Install the debug APK from [GitHub Releases](https://github.com/motornyimaksym/chuckest/releases/tag/v0.1.0) or run `./gradlew :sample:installCoreDebug` with an Android device or emulator connected.
+Open **Chuckest sample**, tap **Generate demo traffic**, then **Open inspector**.
+The [sample activity](sample/src/main/kotlin/dev/chuckest/sample/MainActivity.kt) uses an OkHttp interceptor to provide three synthetic responses offline.
+
+| Transaction history | Redacted request header | JSON body search | HTTP error details |
+| --- | --- | --- | --- |
+| [![Captured 200, 404, and 503 responses](docs/screenshots/history.png)](docs/screenshots/history.png) | [![Authorization value masked in the Request tab](docs/screenshots/redaction.png)](docs/screenshots/redaction.png) | [![Two matches for shipped in a JSON response](docs/screenshots/body-search.png)](docs/screenshots/body-search.png) | [![503 Service Unavailable and transaction metadata](docs/screenshots/error.png)](docs/screenshots/error.png) |
+
 ## Setup
 
 Requires Android 5.0+ (API 21). The tested OkHttp baseline is **4.12.0**.
 
-Maven Central publication is pending. For now, [build the artifacts locally](docs/PUBLISHING.md), then add:
+Download and extract `chuckest-0.1.0-local-maven.zip` from [GitHub Releases](https://github.com/motornyimaksym/chuckest/releases/tag/v0.1.0). Add the extracted directory beside `google()` and `mavenCentral()` in your Gradle repositories:
+
+```kotlin
+maven { url = uri("/absolute/path/to/extracted/chuckest-repository") }
+```
+
+Then add:
 
 ```kotlin
 dependencies {

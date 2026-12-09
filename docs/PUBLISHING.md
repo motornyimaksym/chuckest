@@ -3,6 +3,11 @@
 Coordinates: `io.github.motornyimaksym:{chuckest,chuckest-no-op,chuckest-brotli}`.
 The version comes from `VERSION_NAME` in `gradle.properties`.
 
+The [GitHub release](https://github.com/motornyimaksym/chuckest/releases/tag/v0.1.0)
+includes an unsigned Maven repository ZIP and a debug sample APK. To install
+the libraries from that ZIP, extract it and configure the extracted directory
+as a local Maven repository. Maven Central publication is pending.
+
 ## Local artifacts
 
 ```bash
@@ -67,10 +72,9 @@ CODEOWNER to be `APPROVED` on the exact latest PR head. If the PR author is the
 only CODEOWNER, the release is rejected; add another trusted CODEOWNER before
 authoring a release PR as that maintainer.
 
-The current repository is private, and its GitHub plan does not support required
-reviewers or branch protection. Keep publisher secrets unset and do not publish
-until the repository is public or the plan supports those protections. The
-workflow cannot configure GitHub settings itself.
+Central publication requires a GitHub plan and repository visibility that
+support the branch and environment protections above. Configure those
+protections before adding publisher secrets.
 
 Required `maven-central` environment secrets:
 

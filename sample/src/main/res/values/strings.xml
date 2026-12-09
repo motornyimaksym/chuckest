@@ -1,4 +1,7 @@
 <resources>
     <string name="chuckest_app_name">Chuckest sample</string>
-    <string name="chuckest_sample_status">Chuckest\nAll the Chuck. Less to carry.\n\nInspect OkHttp requests on your device. Core and Brotli debug variants include the inspector; release variants use the no-op API.</string>
+    <string name="chuckest_sample_status">Generate three offline OkHttp responses, then inspect them with Chuckest.</string>
+    <string name="chuckest_sample_noop">This release build runs the same offline requests with the Chuckest no-op artifact.</string>
+    <string name="chuckest_sample_run">Generate demo traffic</string>
+    <string name="chuckest_sample_open">Open inspector</string>
 </resources>
